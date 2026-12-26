@@ -1,0 +1,4 @@
+DOMAIN = "dmi_vejr"
+NAME = "DMI Vejr"
+NATIONAL_ID = "denmark"
+METEOALARM_UPDATE_MINUTES = 5

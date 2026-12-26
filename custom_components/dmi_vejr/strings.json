@@ -1,0 +1,79 @@
+{
+  "title": "DMI Vejr",
+  "config": {
+    "step": {
+      "search": {
+        "title": "Search for a city",
+        "description": "Enter all or part of a city name.",
+        "data": {
+          "query": "City name"
+        }
+      },
+      "choose": {
+        "title": "Select city",
+        "data": {
+          "city_id": "City (municipality)"
+        }
+      }
+    },
+    "error": {
+      "empty": "Enter a city name.",
+      "not_found": "No matching cities found.",
+      "already_added": "All matching cities have already been added.",
+      "choose_city": "Select a city from the list."
+    },
+    "abort": {
+      "duplicate": "City already added.",
+      "invalid_city": "Invalid choice.",
+      "save_failed": "Could not save byer.json. Check the logs.",
+      "load_failed": "Could not load cities. Check your connection to DMI and the logs.",
+      "single_instance_allowed": "Use Configure to add more cities.",
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "search": {
+        "title": "Search for a city",
+        "description": "Enter all or part of a city name.",
+        "data": {
+          "query": "City name"
+        }
+      },
+      "choose": {
+        "title": "Select city",
+        "data": {
+          "city_id": "City (municipality)"
+        }
+      },
+      "init": {
+        "title": "Manage cities",
+        "menu_options": {
+          "search": "Add city",
+          "remove": "Remove city"
+        }
+      },
+      "remove": {
+        "title": "Remove city",
+        "description": "Confirm to remove the selected city and its device.",
+        "data": {
+          "city_id": "City (municipality)"
+        }
+      }
+    },
+    "error": {
+      "empty": "Enter a city name.",
+      "not_found": "No matching cities found.",
+      "already_added": "All matching cities have already been added.",
+      "choose_city": "Select a city from the list."
+    },
+    "abort": {
+      "duplicate": "City already added.",
+      "invalid_city": "Invalid choice.",
+      "save_failed": "Could not save byer.json. Check the logs.",
+      "load_failed": "Could not load cities. Check your connection to DMI and the logs.",
+      "single_instance_allowed": "Use Configure to add more cities.",
+      "already_configured": "Already configured."
+    }
+  }
+}

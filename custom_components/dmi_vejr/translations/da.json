@@ -1,0 +1,133 @@
+{
+  "title": "DMI Vejr",
+  "entity": {
+    "switch": {
+      "meteoalarm_enabled": {
+        "name": "MeteoAlarm aktiveret"
+      }
+    },	  
+    "sensor": {
+      "meteoalarm_level": {
+        "name": "MeteoAlarm varslingsniveau"
+      },
+      "meteoalarm_count": {
+        "name": "MeteoAlarm antal varsler"
+      },
+      "meteoalarm_start": {
+        "name": "MeteoAlarm starttid"
+      },
+      "meteoalarm_end": {
+        "name": "MeteoAlarm sluttid"
+      },		
+      "forecast_1h": {
+        "name": "Prognose 1 time"
+      },
+      "forecast_3h": {
+        "name": "Prognose 3 timer"
+      },
+      "forecast_6h": {
+        "name": "Prognose 6 timer"
+      },		
+      "temperature": {
+        "name": "Temperatur"
+      },
+      "humidity": {
+        "name": "Luftfugtighed"
+      },
+      "pressure": {
+        "name": "Lufttryk"
+      },
+      "wind_speed": {
+        "name": "Vindhastighed"
+      },
+      "wind_gust": {
+        "name": "Vindstød"
+      },
+      "wind_direction": {
+        "name": "Vindretning"
+      },
+      "precipitation": {
+        "name": "Nedbørsprognose (1 time)"
+      },
+      "visibility": {
+        "name": "Sigtbarhed"
+      }
+    }
+  },  
+  "config": {
+    "step": {
+      "search": {
+        "title": "Søg efter by",
+        "description": "Skriv hele eller dele af bynavnet.",
+        "data": {
+          "query": "Bynavn"
+        }
+      },
+      "choose": {
+        "title": "Vælg by",
+        "data": {
+          "city_id": "By (kommune)"
+        }
+      }
+    },
+    "error": {
+      "empty": "Skriv et bynavn.",
+      "not_found": "Ingen byer fundet.",
+      "already_added": "Alle matchende byer er allerede tilføjet.",
+      "choose_city": "Vælg en by på listen."
+    },
+    "abort": {
+      "duplicate": "Byen findes allerede.",
+      "invalid_city": "Ugyldigt valg.",
+      "save_failed": "Kunne ikke gemme byer.json. Tjek loggen.",
+      "load_failed": "Kunne ikke indlæse bylisten. Tjek forbindelsen til DMI og loggen.",
+      "single_instance_allowed": "Brug Konfigurer til at tilføje flere byer.",
+      "already_configured": "DMI Vejr er allerede tilføjet."
+    }
+  },
+  "options": {
+    "step": {	  
+      "search": {
+        "title": "Søg efter by",
+        "description": "Skriv hele eller dele af bynavnet.",
+        "data": {
+          "query": "Bynavn"
+        }
+      },
+      "choose": {
+        "title": "Vælg by",
+        "data": {
+          "city_id": "By (kommune)"
+        }
+      },
+      "init": {
+        "title": "Administrer byer",
+        "menu_options": {
+          "search": "Tilføj by",
+          "remove": "Fjern by"
+        }
+      },
+      "remove": {
+        "title": "Fjern by",
+        "description": "Når du bekræfter, fjernes den valgte by og dens enhed.",
+        "data": {
+          "city_id": "By (kommune)"
+        }
+      }
+    },
+    "error": {
+      "empty": "Skriv et bynavn.",
+      "not_found": "Ingen byer fundet.",
+      "already_added": "Alle matchende byer er allerede tilføjet.",
+      "choose_city": "Vælg en by på listen."
+    },
+    "abort": {
+      "duplicate": "Byen findes allerede.",
+      "invalid_city": "Ugyldigt valg.",
+      "save_failed": "Kunne ikke gemme byer.json. Tjek loggen.",
+      "load_failed": "Kunne ikke indlæse bylisten. Tjek forbindelsen til DMI og loggen.",
+      "single_instance_allowed": "Brug Konfigurer til at tilføje flere byer.",
+      "already_configured": "DMI Vejr er allerede tilføjet."
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "domain": "dmi_vejr",
+  "name": "DMI Vejr",
+  "codeowners": ["@Spit68"],
+  "config_flow": true,
+  "documentation": "https://www.dmi.dk/dmis-vejrprodukter/vejret",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
