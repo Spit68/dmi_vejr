@@ -14,14 +14,15 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .cities import label
 from .const import DOMAIN
 from .coordinator import condition
+from .source import WeatherSources
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(
-        DmiWeather(coordinator)
+        DmiWeather(coordinator, entry)
         for coordinator in entry.runtime_data["coordinators"].values()
     )
 
-class DmiWeather(CoordinatorEntity, WeatherEntity):
+class DmiWeather(WeatherSources, CoordinatorEntity, WeatherEntity):
     _attr_has_entity_name = True
     _attr_name = None
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
@@ -35,11 +36,12 @@ class DmiWeather(CoordinatorEntity, WeatherEntity):
         | WeatherEntityFeature.FORECAST_HOURLY
     )
 
-    def __init__(self, coordinator):
+    def __init__(self, coordinator, entry):
         super().__init__(coordinator)
 
         city = coordinator.city
         code = city["id"]
+        self.setup_sources(entry, code)
 
         self._attr_unique_id = f"{code}_weather"
         self._attr_device_info = DeviceInfo(
@@ -59,32 +61,31 @@ class DmiWeather(CoordinatorEntity, WeatherEntity):
 
     @property
     def native_temperature(self):
-        return self._current.get("temp")
+        return self.reading("temperature")[0]
 
     @property
     def humidity(self):
-        return self._current.get("humidity")
+        return self.reading("humidity")[0]
 
     @property
     def native_pressure(self):
-        return self._current.get("pressure")
+        return self.reading("pressure")[0]
 
     @property
     def native_wind_speed(self):
-        return self._current.get("windSpeed")
+        return self.reading("wind_speed")[0]
 
     @property
     def native_wind_gust_speed(self):
-        return self._current.get("windGust")
+        return self.reading("wind_gust")[0]
 
     @property
     def wind_bearing(self):
-        return self._current.get("windDegree")
+        return self.reading("wind_direction")[0]
 
     @property
     def native_visibility(self):
-        value = self._current.get("visibility")
-        return value / 1000 if value is not None else None
+        return self.reading("visibility")[0]
 
     @property
     def extra_state_attributes(self):

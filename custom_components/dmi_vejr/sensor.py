@@ -23,6 +23,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from .const import DOMAIN, NATIONAL_ID
 from .cities import label
 from .meteoalarm import DmiMeteoAlarmEntity
+from .source import WeatherSources
 
 @dataclass(frozen=True, kw_only=True)
 class DmiCurrentDescription(SensorEntityDescription):
@@ -138,7 +139,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     )
 
     entities.extend(
-        DmiCurrentSensor(coordinator, description)
+        DmiCurrentSensor(coordinator, description, entry)
         for coordinator in entry.runtime_data["coordinators"].values()
         for description in CURRENT_SENSORS
     )
@@ -167,6 +168,24 @@ async def async_setup_entry(hass, entry, async_add_entities):
     for code in cities:
         if coordinator.city_enabled(code):
             add_meteoalarm_sensors(code)
+            
+    station_coordinator = entry.runtime_data["station_coordinator"]
+
+    def add_station_sensor(code):
+        async_add_entities([
+            DmiStationSensor(
+                station_coordinator,
+                cities[code]
+            )
+        ])
+
+    station_coordinator.register_entity_adder(
+        "sensor", add_station_sensor
+    )
+
+    for code in cities:
+        if station_coordinator.city_enabled(code):
+            add_station_sensor(code)            
 
 class CityId(SensorEntity):
     _attr_has_entity_name = True
@@ -243,15 +262,16 @@ class DmiTextSensor(CoordinatorEntity, SensorEntity):
     def extra_state_attributes(self):
         return self.coordinator.data or {}    
 
-class DmiCurrentSensor(CoordinatorEntity, SensorEntity):
+class DmiCurrentSensor(WeatherSources, CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator, description):
+    def __init__(self, coordinator, description, entry):
         super().__init__(coordinator)
 
         self.entity_description = description
         city = coordinator.city
         code = city["id"]
+        self.setup_sources(entry, code)
 
         self._attr_unique_id = f"{code}_{description.key}"
 
@@ -263,14 +283,17 @@ class DmiCurrentSensor(CoordinatorEntity, SensorEntity):
         )
 
     @property
+    def available(self):
+        source = self.reading(self.entity_description.key)[1]
+        return source != "forecast" or super().available
+
+    @property
     def native_value(self):
-        current = (self.coordinator.data or {}).get("current", {})
-        value = current.get(self.entity_description.source)
+        return self.reading(self.entity_description.key)[0]
 
-        if value is None:
-            return None
-
-        return value * self.entity_description.factor
+    @property
+    def extra_state_attributes(self):
+        return {"source": self.reading(self.entity_description.key)[1]}
         
 class DmiMeteoAlarmSensor(DmiMeteoAlarmEntity, SensorEntity):
     def __init__(self, coordinator, city, region, description):
@@ -329,4 +352,69 @@ class DmiMeteoAlarmSensor(DmiMeteoAlarmEntity, SensorEntity):
             "headline": warning["headline"],
             "text": warning["text"],
             "instruction": warning["instruction"]
+        }        
+        
+class DmiStationSensor(CoordinatorEntity, SensorEntity):
+    _attr_has_entity_name = True
+    _attr_translation_key = "station_data"
+    _attr_icon = "mdi:weather-partly-cloudy"
+    _attr_native_value = "OK"
+
+    def __init__(self, coordinator, city):
+        super().__init__(coordinator)
+
+        self.code = city["id"]
+
+        self._attr_unique_id = f"{self.code}_station_data"
+
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, self.code)},
+            name=label(city),
+            manufacturer="DMI",
+            model="Byvejr"
+        )
+
+    @property
+    def available(self):
+        station_id = self.coordinator.selected_station(self.code)
+        observations = (self.coordinator.data or {}).get(
+            station_id, {}
+        )
+
+        return (
+            super().available
+            and self.coordinator.city_enabled(self.code)
+            and bool(observations)
+        )
+
+    @property
+    def extra_state_attributes(self):
+        station_id = self.coordinator.selected_station(self.code)
+
+        station = next(
+            (
+                station
+                for station in self.coordinator.available_stations(
+                    self.code
+                )
+                if station["id"] == station_id
+            ),
+            None
+        )
+
+        if station is None:
+            return {}
+
+        observations = (self.coordinator.data or {}).get(
+            station_id, {}
+        )
+
+        return {
+            "station_id": station_id,
+            "station_name": station["name"],
+            "distance_km": round(station["distance"], 1),
+            "latitude": station["latitude"],
+            "longitude": station["longitude"],
+            "supported_parameters": station["parameters"],
+            "observations": observations
         }        

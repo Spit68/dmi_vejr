@@ -17,6 +17,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
         )
         for city in data["cities"].values()
     ])
+    
+    async_add_entities([
+        DmiStationSwitch(
+            data["station_coordinator"],
+            city
+        )
+        for city in data["cities"].values()
+    ])    
 
 class DmiMeteoAlarmSwitch(CoordinatorEntity, SwitchEntity):
     _attr_has_entity_name = True
@@ -30,6 +38,46 @@ class DmiMeteoAlarmSwitch(CoordinatorEntity, SwitchEntity):
         self.code = city["id"]
 
         self._attr_unique_id = f"{self.code}_meteoalarm_enabled"
+
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, self.code)},
+            name=label(city),
+            manufacturer="DMI",
+            model="Byvejr"
+        )
+
+    @property
+    def available(self):
+        return True
+
+    @property
+    def is_on(self):
+        return self.coordinator.city_enabled(self.code)
+
+    async def async_turn_on(self, **kwargs):
+        await self.coordinator.async_set_city_enabled(
+            self.code, True
+        )
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs):
+        await self.coordinator.async_set_city_enabled(
+            self.code, False
+        )
+        self.async_write_ha_state()
+
+class DmiStationSwitch(CoordinatorEntity, SwitchEntity):
+    _attr_has_entity_name = True
+    _attr_translation_key = "station_enabled"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_icon = "mdi:weather-partly-cloudy"
+
+    def __init__(self, coordinator, city):
+        super().__init__(coordinator)
+
+        self.code = city["id"]
+
+        self._attr_unique_id = f"{self.code}_station_enabled"
 
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, self.code)},

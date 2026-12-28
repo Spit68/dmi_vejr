@@ -1,14 +1,17 @@
 """Vejrudsigten."""
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.storage import Store
+import shutil
 
 from .const import DOMAIN, NATIONAL_ID
-from .cities import SELECTED, read
+from .cities import DATA, SELECTED, read
 from .meteoalarm import async_load_regions, region_for_city
 from .coordinator import (
     DmiCoordinator,
     DmiTextCoordinator,
     DmiMeteoAlarmCoordinator,
+    DmiStationCoordinator,
 )
 
 async def async_setup_entry(hass, entry):
@@ -46,12 +49,22 @@ async def async_setup_entry(hass, entry):
     if meteoalarm_coordinator.has_enabled_regions:
         await meteoalarm_coordinator.async_refresh()   
 
+    station_coordinator = DmiStationCoordinator(
+        hass, entry, cities
+    )
+
+    await station_coordinator.async_load_settings()
+
+    if station_coordinator.enabled_cities:
+        await station_coordinator.async_refresh()
+
     entry.runtime_data = {
         "meteoalarm_regions": meteoalarm_regions,    
         "cities": cities,
         "coordinators": coordinators,
         "text_coordinators": text_coordinators,
-        "meteoalarm_coordinator": meteoalarm_coordinator
+        "meteoalarm_coordinator": meteoalarm_coordinator,
+        "station_coordinator": station_coordinator
     }
     registry = dr.async_get(hass)
     for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
@@ -60,8 +73,17 @@ async def async_setup_entry(hass, entry):
             for domain, code in device.identifiers
         ):
             registry.async_remove_device(device.id)
-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "weather", "binary_sensor", "switch"])
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "weather", "binary_sensor", "switch", "select"])
     return True
 
 async def async_unload_entry(hass, entry):
-    return await hass.config_entries.async_unload_platforms(entry, ["sensor", "weather", "binary_sensor", "switch"])
+    return await hass.config_entries.async_unload_platforms(entry, ["sensor", "weather", "binary_sensor", "switch", "select"])
+
+async def async_remove_entry(hass, entry):
+    """Clean up when the integration is deleted."""
+    # True = ignore errors, e.g. if the folder does not exist
+    await hass.async_add_executor_job(shutil.rmtree, DATA, True)
+
+    for name in ("meteoalarm", "stations"):
+        store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.{name}")
+        await store.async_remove()

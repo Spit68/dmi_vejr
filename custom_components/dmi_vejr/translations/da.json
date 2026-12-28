@@ -1,12 +1,31 @@
 {
   "title": "DMI Vejr",
   "entity": {
+    "select": {
+      "station_select": {
+        "name": "Lokal målestation"
+      },
+      "data_source": {
+        "name": "Datakilde",
+        "state": {
+          "sensor": "Egne sensorer",
+          "station": "Lokal målestation",
+          "forecast": "Prognose data"
+        }
+      }	  
+    },
     "switch": {
       "meteoalarm_enabled": {
         "name": "MeteoAlarm aktiveret"
+      },
+      "station_enabled": {
+        "name": "Lokal målestation aktiveret"
       }
     },	  
     "sensor": {
+      "station_data": {
+        "name": "Lokal målestation data"
+      },
       "meteoalarm_level": {
         "name": "MeteoAlarm varslingsniveau"
       },
@@ -68,7 +87,20 @@
         "data": {
           "city_id": "By (kommune)"
         }
-      }
+      },
+      "sensor_values": {
+        "title": "Egne sensorer (valgfrit)",
+        "description": "Lad felterne være tomme for at bruge prognosen. Du kan ændre det senere under Konfigurer.",
+        "data": {
+          "temperature": "Temperatur",
+          "humidity": "Luftfugtighed",
+          "pressure": "Lufttryk (havniveau)",
+          "wind_speed": "Vindhastighed",
+          "wind_gust": "Vindstød",
+          "wind_direction": "Vindretning",
+          "visibility": "Sigtbarhed"
+        }
+      }	  
     },
     "error": {
       "empty": "Skriv et bynavn.",
@@ -86,7 +118,24 @@
     }
   },
   "options": {
-    "step": {	  
+    "step": {	
+      "sensors": {
+        "title": "Vælg by",
+        "data": { "city_id": "By (kommune)" }
+      },
+      "sensor_values": {
+        "title": "Egne sensorer",
+        "description": "Bruges når Datakilde står på Egne sensorer. Tomme felter bruger målestationen, hvis den er slået til, ellers prognosen.",
+        "data": {
+          "temperature": "Temperatur",
+          "humidity": "Luftfugtighed",
+          "pressure": "Lufttryk (havniveau)",
+          "wind_speed": "Vindhastighed",
+          "wind_gust": "Vindstød",
+          "wind_direction": "Vindretning",
+          "visibility": "Sigtbarhed"
+        }
+      },	
       "search": {
         "title": "Søg efter by",
         "description": "Skriv hele eller dele af bynavnet.",
@@ -104,7 +153,8 @@
         "title": "Administrer byer",
         "menu_options": {
           "search": "Tilføj by",
-          "remove": "Fjern by"
+          "remove": "Fjern by",
+		  "sensors": "Vælg egne sensorer"
         }
       },
       "remove": {

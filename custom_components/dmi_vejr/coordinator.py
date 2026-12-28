@@ -15,6 +15,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .cities import label
 from .const import DOMAIN, METEOALARM_UPDATE_MINUTES
 from .meteoalarm import async_fetch_warnings
+from .stations import (
+    async_fetch_stations,
+    async_fetch_observations,
+    stations_for_city,
+)
 
 _LOGGER = logging.getLogger(__name__)
 URL = "https://www.dmi.dk/NinJo2DmiDk/ninjo2dmidk"
@@ -105,7 +110,7 @@ def prepare_forecast(data, now=None):
     for row in data.get("aggData", []):
         day = datetime.strptime(row["time"], "%Y%m%d").date()
 
-        if day < today or day not in symbols:
+        if day < today:
             continue
 
         dt = datetime.combine(day, time.min, tzinfo=DENMARK)
@@ -122,7 +127,7 @@ def prepare_forecast(data, now=None):
             if row.get(field) is not None:
                 forecast[key] = row[field]
 
-        if (value := condition(symbols[day])) is not None:
+        if (value := condition(symbols.get(day))) is not None:
             forecast["condition"] = value
 
         daily.append(forecast)
@@ -405,3 +410,225 @@ class DmiMeteoAlarmCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(
                 f"Cannot fetch MeteoAlarm warnings: {err}"
             ) from err
+            
+class DmiStationCoordinator(DataUpdateCoordinator):
+    def __init__(self, hass, entry, cities):
+        self.session = async_get_clientsession(hass)
+        self.cities = cities
+        self.stations = {}
+        self.enabled_cities = set()
+        self.selected_stations = {}
+        self.sources = {}
+        self._settings_lock = Lock()
+        self._entity_adders = {}
+
+        self._poll_interval = timedelta(minutes=10)
+
+        self._store = Store(
+            hass,
+            1,
+            f"{DOMAIN}.{entry.entry_id}.stations",
+            atomic_writes=True
+        )
+
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name="DMI Weather Stations",
+            update_interval=None
+        )
+
+    async def async_load_settings(self):
+        data = await self._store.async_load() or {}
+
+        self.sources = data.get("sources", {})
+
+        self.enabled_cities = (
+            set(data.get("enabled_cities", []))
+            & set(self.cities)
+        )
+
+        self.selected_stations = {
+            code: station_id
+            for code, station_id in
+            data.get("selected_stations", {}).items()
+            if code in self.cities
+        }
+
+        self.update_interval = (
+            self._poll_interval
+            if self.enabled_cities else None
+        )
+        
+        for code in self.cities:
+            if not self.city_enabled(code):
+                self.async_remove_city_entities(code)        
+
+    async def async_save_settings(self):
+        await self._store.async_save({
+            "enabled_cities": sorted(self.enabled_cities),
+            "selected_stations": self.selected_stations,
+            "sources": self.sources
+        })
+
+    @callback
+    def register_entity_adder(self, platform, adder):
+        self._entity_adders[platform] = adder
+
+    @callback
+    def async_remove_city_entities(self, code):
+        registry = er.async_get(self.hass)
+
+        unique_ids = {
+            f"{code}_station_data",
+            f"{code}_station_select"
+        }
+
+        for entity in er.async_entries_for_config_entry(
+            registry, self.config_entry.entry_id
+        ):
+            if entity.unique_id in unique_ids:
+                registry.async_remove(entity.entity_id)
+
+    def city_enabled(self, code):
+        return code in self.enabled_cities
+
+    def available_stations(self, code):
+        return stations_for_city(
+            self.stations,
+            self.cities[code]
+        )
+
+    def selected_station(self, code):
+        station_id = self.selected_stations.get(code)
+
+        if station_id is not None:
+            return station_id
+
+        stations = self.available_stations(code)
+
+        return stations[0]["id"] if stations else None
+
+    async def async_set_city_enabled(self, code, enabled):
+        async with self._settings_lock:
+            if self.city_enabled(code) == enabled:
+                return
+
+            if enabled:
+                self.enabled_cities.add(code)
+            else:
+                self.enabled_cities.discard(code)
+
+            await self.async_save_settings()
+
+            self.update_interval = (
+                self._poll_interval
+                if self.enabled_cities else None
+            )
+
+            if enabled:
+                for adder in self._entity_adders.values():
+                    adder(code)
+            else:
+                self.async_remove_city_entities(code)
+
+            if not self.enabled_cities:
+                self.async_set_updated_data({})
+
+            elif enabled:
+                await self.async_refresh()
+
+            else:
+                self.async_update_listeners()
+
+    async def async_select_station(self, code, station_id):
+        async with self._settings_lock:
+            if station_id not in self.stations:
+                raise ValueError("Invalid DMI weather station")
+
+            if self.selected_stations.get(code) == station_id:
+                return
+
+            self.selected_stations[code] = station_id
+
+            await self.async_save_settings()
+
+            if self.city_enabled(code):
+                await self.async_refresh()
+
+    def has_own_sensors(self, code):
+        sensors = self.config_entry.options.get("sensors", {})
+        return bool(sensors.get(code))
+
+    def data_source(self, code):
+        source = self.sources.get(code)
+
+        if source == "forecast":
+            return source
+
+        if source != "station" and self.has_own_sensors(code):
+            return "sensor"
+
+        return "station" if self.city_enabled(code) else "forecast"
+
+    async def async_set_source(self, code, source):
+        async with self._settings_lock:
+            self.sources[code] = source
+            await self.async_save_settings()
+        self.async_update_listeners()
+
+    async def _async_update_data(self):
+        if not self.enabled_cities:
+            return {}
+
+        if not self.stations:
+            try:
+                self.stations = await async_fetch_stations(
+                    self.session
+                )
+
+                _LOGGER.debug(
+                    "DMI: %s weather stations received",
+                    len(self.stations)
+                )
+
+            except (aiohttp.ClientError, TimeoutError,
+                    ValueError, TypeError, KeyError) as err:
+                raise UpdateFailed(
+                    f"Cannot fetch DMI weather stations: {err}"
+                ) from err
+
+        station_ids = {
+            self.selected_station(code)
+            for code in self.enabled_cities
+        }
+
+        station_ids.discard(None)
+
+        observations = {}
+
+        for station_id in station_ids:
+            try:
+                observations[station_id] = (
+                    await async_fetch_observations(
+                        self.session,
+                        station_id
+                    )
+                )
+
+                _LOGGER.debug(
+                    "DMI station %s: %s observations received",
+                    station_id,
+                    len(observations[station_id])
+                )
+
+            except (aiohttp.ClientError, TimeoutError,
+                    ValueError, TypeError, KeyError) as err:
+                _LOGGER.warning(
+                    "Cannot fetch DMI station %s: %s",
+                    station_id,
+                    err
+                )
+
+        return observations            

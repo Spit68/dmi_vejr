@@ -1,12 +1,31 @@
 {
   "title": "DMI Vejr",
   "entity": {
+    "select": {
+      "station_select": {
+        "name": "Local weather station"
+      },
+      "data_source": {
+        "name": "Data source",
+        "state": {
+          "sensor": "Own sensors",
+          "station": "Local weather station",
+          "forecast": "Forecast data"
+        }
+      }		  
+    },
     "switch": {
       "meteoalarm_enabled": {
         "name": "MeteoAlarm enabled"
+      },
+      "station_enabled": {
+        "name": "Local weather station enabled"
       }
-    },	  
+    },  
     "sensor": {
+      "station_data": {
+        "name": "Local weather station data"
+      },
       "meteoalarm_level": {
         "name": "MeteoAlarm warning level"
       },
@@ -20,13 +39,13 @@
         "name": "MeteoAlarm end time"
       },
       "forecast_1h": {
-        "name": "Prognose 1 time"
+        "name": "Forecast 1 hour"
       },
       "forecast_3h": {
-        "name": "Prognose 3 timer"
+        "name": "Forecast 3 hour"
       },
       "forecast_6h": {
-        "name": "Prognose 6 timer"
+        "name": "Forecast 6 hour"
       },		
       "temperature": {
         "name": "Temperature"
@@ -68,7 +87,20 @@
         "data": {
           "city_id": "City (municipality)"
         }
-	  }
+	  },
+      "sensor_values": {
+        "title": "Own sensors (optional)",
+        "description": "Leave the fields empty to use the forecast. You can change this later under Configure.",
+        "data": {
+          "temperature": "Temperature",
+          "humidity": "Humidity",
+          "pressure": "Pressure (sea level)",
+          "wind_speed": "Wind speed",
+          "wind_gust": "Wind gust",
+          "wind_direction": "Wind direction",
+          "visibility": "Visibility"
+        }
+      }	  
     },
     "error": {
       "empty": "Enter a city name.",
@@ -87,6 +119,23 @@
   },
   "options": {
     "step": {
+      "sensors": {
+        "title": "Select city",
+        "data": { "city_id": "City (municipality)" }
+      },
+      "sensor_values": {
+        "title": "Custom sensors",
+        "description": "Used when Data source is set to Own sensors. Empty fields use the local weather station if enabled, otherwise the forecast.",
+        "data": {
+          "temperature": "Temperature",
+          "humidity": "Humidity",
+          "pressure": "Pressure (sea level)",
+          "wind_speed": "Wind speed",
+          "wind_gust": "Wind gust",
+          "wind_direction": "Wind direction",
+          "visibility": "Visibility"
+        }
+      },
       "search": {
         "title": "Search for a city",
         "description": "Enter all or part of a city name.",
@@ -104,7 +153,8 @@
         "title": "Manage cities",
         "menu_options": {
           "search": "Add city",
-          "remove": "Remove city"
+          "remove": "Remove city",
+          "sensors": "Select custom sensors"
         }
       },
       "remove": {

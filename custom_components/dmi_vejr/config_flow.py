@@ -7,6 +7,8 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector
+from homeassistant.helpers import entity_registry as er
+from .source import VALUES
 
 from .const import DOMAIN, NAME
 from .cities import SELECTED, catalogue, change, label, read
@@ -27,6 +29,8 @@ def dropdown(cities):
 
 class CitySteps:
     _available = None
+    _city = None
+    _adding = False    
 
     async def async_step_search(self, user_input=None):
         return await self.async_step_choose(user_input)
@@ -68,17 +72,9 @@ class CitySteps:
             if city is None:
                 errors["city_id"] = "choose_city"
             else:
-                try:
-                    if not await change(
-                        self.hass,
-                        additions={city["id"]: city}
-                    ):
-                        return self.async_abort(reason="duplicate")
-                except ERRORS:
-                    _LOGGER.exception("Cannot save city")
-                    return self.async_abort(reason="save_failed")
-
-                return self.finish()
+                self._city = city
+                self._adding = True
+                return await self.async_step_sensor_values()
 
         return self.async_show_form(
             step_id="choose",
@@ -94,6 +90,37 @@ class CitySteps:
             }),
             errors=errors
         )
+        
+    async def async_step_sensor_values(self, user_input=None):
+        code = self._city["id"]
+
+        if user_input is not None:
+            if self._adding:
+                try:
+                    if not await change(self.hass, additions={code: self._city}):
+                        return self.async_abort(reason="duplicate")
+                except ERRORS:
+                    _LOGGER.exception("Cannot save city")
+                    return self.async_abort(reason="save_failed")
+            return self.finish(code, user_input)
+
+        schema = vol.Schema({
+            vol.Optional(key): selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="sensor",
+                    device_class=classes,
+                    exclude_entities=self.own_entities()
+                )
+            )
+            for key, (_, _, _, classes) in VALUES.items() if classes
+        })
+
+        return self.async_show_form(
+            step_id="sensor_values",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, self.current_sensors(code)
+            )
+        )        
 
 class ConfigFlow(CitySteps, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
@@ -105,8 +132,16 @@ class ConfigFlow(CitySteps, config_entries.ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
         return await self.async_step_search(user_input)
 
-    def finish(self):
-        return self.async_create_entry(title=NAME, data={})
+    def own_entities(self):
+        return []
+
+    def current_sensors(self, code):
+        return {}
+
+    def finish(self, code, sensors):
+        return self.async_create_entry(
+            title=NAME, data={}, options={"sensors": {code: sensors}}
+        )
 
     @staticmethod
     @callback
@@ -122,7 +157,7 @@ class CityOptions(CitySteps, config_entries.OptionsFlowWithReload):
             return self.async_abort(reason="load_failed")
         if not self._selected:
             return await self.async_step_search()
-        return self.async_show_menu(step_id="init", menu_options=["search", "remove"])
+        return self.async_show_menu(step_id="init", menu_options=["search", "remove", "sensors"])
 
     async def async_step_remove(self, user_input=None):
         if user_input is not None:
@@ -137,6 +172,32 @@ class CityOptions(CitySteps, config_entries.OptionsFlowWithReload):
             return self.finish()
         return self.async_show_form(step_id="remove", data_schema=dropdown(self._selected))
 
-    def finish(self):
-        # The city data live in byer.json. Signal a change for automatic reload.
-        return self.async_create_entry(title="", data={"revision": uuid4().hex})
+    async def async_step_sensors(self, user_input=None):
+        if user_input is not None:
+            self._city = self._selected.get(user_input["city_id"])
+            if self._city is None:
+                return self.async_abort(reason="invalid_city")
+            self._adding = False
+            return await self.async_step_sensor_values()
+        return self.async_show_form(step_id="sensors", data_schema=dropdown(self._selected))
+
+    def own_entities(self):
+        # Do not offer the integration's own sensors
+        registry = er.async_get(self.hass)
+        return [
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                registry, self.config_entry.entry_id
+            )
+        ]
+
+    def current_sensors(self, code):
+        return self.config_entry.options.get("sensors", {}).get(code, {})
+
+    def finish(self, code=None, sensors=None):
+        options = dict(self.config_entry.options)
+        if code is not None:
+            options["sensors"] = {**options.get("sensors", {}), code: sensors}
+        # A new revision triggers the automatic reload
+        options["revision"] = uuid4().hex
+        return self.async_create_entry(title="", data=options)
