@@ -1,0 +1,56 @@
+"""Text for DMI present weather codes."""
+
+GROUPS = {
+    "no_weather": (100, 101, 102, 103),
+    "haze": (104, 105),
+    "mist": (110,),
+    "diamond_dust": (111,),
+    "distant_lightning": (112,),
+    "squalls": (118,),
+    "past_fog": (120,),
+    "past_precipitation": (121,),
+    "past_drizzle": (122,),
+    "past_rain": (123,),
+    "past_snow": (124,),
+    "past_freezing_rain": (125,),
+    "past_thunder": (126,),
+    "drifting_snow": (127, 128, 129),
+    "fog": (130, 131, 132, 133, 134),
+    "rime_fog": (135,),
+    "precipitation": (140, 141, 143, 145),
+    "heavy_precipitation": (142, 144, 146),
+    "freezing_precipitation": (147, 148),
+    "light_drizzle": (151,),
+    "drizzle": (150, 152),
+    "heavy_drizzle": (153,),
+    "freezing_drizzle": (154, 155, 156),
+    "drizzle_rain": (157, 158),
+    "light_rain": (161,),
+    "rain": (160, 162),
+    "heavy_rain": (163,),
+    "freezing_rain": (164, 165, 166),
+    "sleet": (167, 168),
+    "light_snow": (171,),
+    "snow": (170, 172),
+    "heavy_snow": (173,),
+    "ice_pellets": (174, 175, 176),
+    "snow_grains": (177,),
+    "ice_crystals": (178,),
+    "showers": (180,),
+    "light_rain_showers": (181,),
+    "rain_showers": (182,),
+    "heavy_rain_showers": (183, 184),
+    "snow_showers": (185, 186),
+    "heavy_snow_showers": (187,),
+    "hail": (189,),
+    "thunder": (190, 191, 192),
+    "heavy_thunder": (194, 195),
+    "thunder_hail": (193, 196),
+    "tornado": (199,),
+}
+
+WEATHER_CODES = {
+    code: key
+    for key, codes in GROUPS.items()
+    for code in codes
+}

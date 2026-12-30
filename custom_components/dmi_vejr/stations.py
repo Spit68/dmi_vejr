@@ -10,11 +10,26 @@ BASE_URL = "https://opendataapi.dmi.dk/v2/metObs/collections"
 STATION_PARAMETERS = {
     "temp": "temp_dry",
     "humidity": "humidity",
-    "pressure": "pressure_at_sea",
+    "pressure": "pressure",    
+    "pressure_at_sea": "pressure_at_sea",
     "windSpeed": "wind_speed",
     "windGust": "wind_max",
     "windDegree": "wind_dir",
     "visibility": "visibility",
+    "cloudCover": "cloud_cover",
+    "cloudHeight": "cloud_height",
+    "dewPoint": "temp_dew",
+    "humidity1h": "humidity_past1h",
+    "visibilityMean": "visib_mean_last10min", 
+    "temp_max_past1h": "temp_max_past1h",
+    "temp_mean_past1h": "temp_mean_past1h",
+    "temp_min_past1h": "temp_min_past1h",   
+    "wind_gust_always_past1h": "wind_gust_always_past1h",
+    "wind_min": "wind_min",
+    "wind_min_past1h": "wind_min_past1h",
+    "wind_dir_past1h": "wind_dir_past1h",    
+    "wind_max_per10min_past1h": "wind_max_per10min_past1h",    
+    "weather_code": "weather",    
 }
 
 def distance_km(lat1, lon1, lat2, lon2):

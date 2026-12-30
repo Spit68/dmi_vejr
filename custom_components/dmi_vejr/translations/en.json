@@ -23,6 +23,63 @@
       }
     },  
     "sensor": {
+      "weather": {
+        "name": "Weather",
+        "state": {
+          "no_weather": "No significant weather",
+          "haze": "Haze or smoke",
+          "mist": "Mist",
+          "diamond_dust": "Diamond dust",
+          "distant_lightning": "Distant lightning",
+          "squalls": "Squalls",
+          "past_fog": "Fog in the past hour",
+          "past_precipitation": "Precipitation in the past hour",
+          "past_drizzle": "Drizzle in the past hour",
+          "past_rain": "Rain in the past hour",
+          "past_snow": "Snow in the past hour",
+          "past_freezing_rain": "Freezing rain in the past hour",
+          "past_thunder": "Thunderstorm in the past hour",
+          "drifting_snow": "Blowing snow or sand",
+          "fog": "Fog",
+          "rime_fog": "Freezing fog",
+          "precipitation": "Precipitation",
+          "heavy_precipitation": "Heavy precipitation",
+          "freezing_precipitation": "Freezing precipitation",
+          "light_drizzle": "Light drizzle",
+          "drizzle": "Drizzle",
+          "heavy_drizzle": "Heavy drizzle",
+          "freezing_drizzle": "Freezing drizzle",
+          "drizzle_rain": "Drizzle and rain",
+          "light_rain": "Light rain",
+          "rain": "Rain",
+          "heavy_rain": "Heavy rain",
+          "freezing_rain": "Freezing rain",
+          "sleet": "Sleet",
+          "light_snow": "Light snow",
+          "snow": "Snow",
+          "heavy_snow": "Heavy snow",
+          "ice_pellets": "Ice pellets",
+          "snow_grains": "Snow grains",
+          "ice_crystals": "Ice crystals",
+          "showers": "Showers",
+          "light_rain_showers": "Light rain showers",
+          "rain_showers": "Rain showers",
+          "heavy_rain_showers": "Heavy rain showers",
+          "snow_showers": "Snow showers",
+          "heavy_snow_showers": "Heavy snow showers",
+          "hail": "Hail",
+          "thunder": "Thunderstorm",
+          "heavy_thunder": "Heavy thunderstorm",
+          "thunder_hail": "Thunderstorm with hail",
+          "tornado": "Tornado"
+        }
+      },
+      "sunrise": {
+        "name": "Sunrise"
+      },
+      "sunset": {
+        "name": "Sunset"
+      },	  
       "station_data": {
         "name": "Local weather station data"
       },
@@ -53,9 +110,8 @@
       "humidity": {
         "name": "Humidity"
       },
-      "pressure": {
-        "name": "Pressure"
-      },
+	  "pressure_at_sea": { "name": "Pressure (sea level)" },
+      "pressure": { "name": "Pressure" },
       "wind_speed": {
         "name": "Wind speed"
       },
@@ -70,7 +126,46 @@
       },
       "visibility": {
         "name": "Visibility"
-      }
+      },
+      "cloud_cover": { 
+	    "name": "Cloud cover" 
+      },
+      "cloud_height": { 
+	    "name": "Cloud height" 
+      },
+      "dew_point": { 
+	    "name": "Dew point" 
+      },
+      "humidity_1h": { 
+	    "name": "Humidity last hour" 
+      },
+      "visibility_mean": { 
+	    "name": "Visibility (10 min)" 
+      },
+      "temp_max_past1h": {
+        "name": "Maximum temperature last hour"
+      },
+      "temp_mean_past1h": {
+        "name": "Mean temperature last hour"
+      },
+      "temp_min_past1h": {
+        "name": "Minimum temperature last hour"
+      },
+      "wind_gust_always_past1h": {
+        "name": "Maximum wind gust last hour"
+      },
+      "wind_min": {
+        "name": "Minimum wind (10 min)"
+      },
+      "wind_min_past1h": {
+        "name": "Minimum wind last hour"
+      },
+      "wind_dir_past1h": {
+        "name": "Wind direction last hour"
+      },
+      "wind_max_per10min_past1h": {
+        "name": "Maximum mean wind last hour"
+      }	  
     }
   },  
   "config": {
@@ -94,11 +189,12 @@
         "data": {
           "temperature": "Temperature",
           "humidity": "Humidity",
-          "pressure": "Pressure (sea level)",
+          "pressure": "Pressure",
           "wind_speed": "Wind speed",
           "wind_gust": "Wind gust",
           "wind_direction": "Wind direction",
-          "visibility": "Visibility"
+          "visibility": "Visibility",
+          "dew_point": "Dew point"
         }
       }	  
     },
@@ -129,11 +225,12 @@
         "data": {
           "temperature": "Temperature",
           "humidity": "Humidity",
-          "pressure": "Pressure (sea level)",
+          "pressure": "Pressure",
           "wind_speed": "Wind speed",
           "wind_gust": "Wind gust",
           "wind_direction": "Wind direction",
-          "visibility": "Visibility"
+          "visibility": "Visibility",
+          "dew_point": "Dew point"
         }
       },
       "search": {

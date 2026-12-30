@@ -1,6 +1,7 @@
 {
   "domain": "dmi_vejr",
   "name": "DMI Vejr",
+  "after_dependencies": ["recorder"],
   "codeowners": ["@Spit68"],
   "config_flow": true,
   "documentation": "https://www.dmi.dk/dmis-vejrprodukter/vejret",

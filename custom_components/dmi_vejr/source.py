@@ -25,11 +25,26 @@ VALUES = {
     "temperature": ("temp", TemperatureConverter, UnitOfTemperature.CELSIUS, ["temperature"]),
     "humidity": ("humidity", None, None, ["humidity"]),
     "pressure": ("pressure", PressureConverter, UnitOfPressure.HPA, ["atmospheric_pressure", "pressure"]),
+    "pressure_at_sea": ("pressure_at_sea", None, None, []),
+    "dew_point": ("dewPoint", TemperatureConverter, UnitOfTemperature.CELSIUS, ["temperature"]),    
     "wind_speed": ("windSpeed", SpeedConverter, UnitOfSpeed.METERS_PER_SECOND, ["wind_speed"]),
     "wind_gust": ("windGust", SpeedConverter, UnitOfSpeed.METERS_PER_SECOND, ["wind_speed"]),
     "wind_direction": ("windDegree", None, None, ["wind_direction"]),
-    "visibility": ("visibility", DistanceConverter, UnitOfLength.KILOMETERS, ["distance"]),
+    "visibility": ("visibility", DistanceConverter, UnitOfLength.KILOMETERS, []),
     "precipitation": ("precip1", None, None, []),
+    "cloud_cover": ("cloudCover", None, None, []),
+    "cloud_height": ("cloudHeight", None, None, []),
+    "humidity_1h": ("humidity1h", None, None, []),
+    "visibility_mean": ("visibilityMean", None, None, []),
+    "temp_max_past1h": ("temp_max_past1h", None, None, []),
+    "temp_mean_past1h": ("temp_mean_past1h", None, None, []),
+    "temp_min_past1h": ("temp_min_past1h", None, None, []),  
+    "wind_gust_always_past1h": ("wind_gust_always_past1h", None, None, []),
+    "wind_min": ("wind_min", None, None, []),
+    "wind_min_past1h": ("wind_min_past1h", None, None, []),
+    "wind_dir_past1h": ("wind_dir_past1h", None, None, []), 
+    "wind_max_per10min_past1h": ("wind_max_per10min_past1h", None, None, []),    
+    "weather": ("weather_code", None, None, []),    
 }
 
 class WeatherSources:
@@ -82,7 +97,7 @@ class WeatherSources:
         """Return (value, source)."""
         field = VALUES[key][0]
         # DMI visibility is in metres
-        factor = 0.001 if key == "visibility" else 1
+        factor = 0.001 if key in ("visibility", "visibility_mean") else 1
 
         mode = self._station.data_source(self._code)
 

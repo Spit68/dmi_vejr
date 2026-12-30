@@ -86,6 +86,14 @@ class DmiWeather(WeatherSources, CoordinatorEntity, WeatherEntity):
     @property
     def native_visibility(self):
         return self.reading("visibility")[0]
+        
+    @property
+    def cloud_coverage(self):
+        return self.reading("cloud_cover")[0]
+
+    @property
+    def native_dew_point(self):
+        return self.reading("dew_point")[0]        
 
     @property
     def extra_state_attributes(self):

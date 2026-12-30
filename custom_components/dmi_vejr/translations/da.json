@@ -23,6 +23,63 @@
       }
     },	  
     "sensor": {
+      "weather": {
+        "name": "Vejr",
+        "state": {
+          "no_weather": "Intet særligt vejr",
+          "haze": "Tørdis eller røg",
+          "mist": "Dis",
+          "diamond_dust": "Isnåle",
+          "distant_lightning": "Fjerne lyn",
+          "squalls": "Vindbyger",
+          "past_fog": "Tåge den seneste time",
+          "past_precipitation": "Nedbør den seneste time",
+          "past_drizzle": "Støvregn den seneste time",
+          "past_rain": "Regn den seneste time",
+          "past_snow": "Sne den seneste time",
+          "past_freezing_rain": "Isslag den seneste time",
+          "past_thunder": "Torden den seneste time",
+          "drifting_snow": "Sne- eller sandfygning",
+          "fog": "Tåge",
+          "rime_fog": "Rimtåge",
+          "precipitation": "Nedbør",
+          "heavy_precipitation": "Kraftig nedbør",
+          "freezing_precipitation": "Isslag",
+          "light_drizzle": "Let støvregn",
+          "drizzle": "Støvregn",
+          "heavy_drizzle": "Kraftig støvregn",
+          "freezing_drizzle": "Frysende støvregn",
+          "drizzle_rain": "Støvregn og regn",
+          "light_rain": "Let regn",
+          "rain": "Regn",
+          "heavy_rain": "Kraftig regn",
+          "freezing_rain": "Frysende regn",
+          "sleet": "Slud",
+          "light_snow": "Let sne",
+          "snow": "Sne",
+          "heavy_snow": "Kraftig sne",
+          "ice_pellets": "Iskorn",
+          "snow_grains": "Kornsne",
+          "ice_crystals": "Iskrystaller",
+          "showers": "Byger",
+          "light_rain_showers": "Lette regnbyger",
+          "rain_showers": "Regnbyger",
+          "heavy_rain_showers": "Kraftige regnbyger",
+          "snow_showers": "Snebyger",
+          "heavy_snow_showers": "Kraftige snebyger",
+          "hail": "Hagl",
+          "thunder": "Torden",
+          "heavy_thunder": "Kraftig torden",
+          "thunder_hail": "Torden med hagl",
+          "tornado": "Skypumpe"
+        }
+      },	
+      "sunrise": {
+        "name": "Solopgang"
+      },
+      "sunset": {
+        "name": "Solnedgang"
+      },	  
       "station_data": {
         "name": "Lokal målestation data"
       },
@@ -53,9 +110,8 @@
       "humidity": {
         "name": "Luftfugtighed"
       },
-      "pressure": {
-        "name": "Lufttryk"
-      },
+      "pressure_at_sea": { "name": "Lufttryk (havniveau)" },
+      "pressure": { "name": "Lufttryk" },	  
       "wind_speed": {
         "name": "Vindhastighed"
       },
@@ -70,7 +126,46 @@
       },
       "visibility": {
         "name": "Sigtbarhed"
-      }
+      },
+      "cloud_cover": { 
+	    "name": "Skydække" 
+      },
+      "cloud_height": { 
+	    "name": "Skyhøjde" 
+      },
+      "dew_point": { 
+	    "name": "Dugpunkt" 
+      },
+      "humidity_1h": { 
+	    "name": "Luftfugtighed sidste time" 
+      },
+      "visibility_mean": { 
+	    "name": "Sigtbarhed (10 min)" 
+      },
+      "temp_max_past1h": {
+        "name": "Temperatur maks. sidste time"
+      },
+      "temp_mean_past1h": {
+        "name": "Temperatur middel sidste time"
+      },
+      "temp_min_past1h": {
+        "name": "Temperatur min. sidste time"
+      },
+      "wind_gust_always_past1h": {
+        "name": "Vindstød maks. sidste time"
+      },
+      "wind_min": {
+        "name": "Vind min. (10 min)"
+      },
+      "wind_min_past1h": {
+        "name": "Vind min. sidste time"
+      },
+      "wind_dir_past1h": {
+        "name": "Vindretning sidste time"
+      },
+      "wind_max_per10min_past1h": {
+        "name": "Middelvind maks. sidste time"
+      }	  
     }
   },  
   "config": {
@@ -94,11 +189,12 @@
         "data": {
           "temperature": "Temperatur",
           "humidity": "Luftfugtighed",
-          "pressure": "Lufttryk (havniveau)",
+          "pressure": "Lufttryk",
           "wind_speed": "Vindhastighed",
           "wind_gust": "Vindstød",
           "wind_direction": "Vindretning",
-          "visibility": "Sigtbarhed"
+          "visibility": "Sigtbarhed",
+          "dew_point": "Dugpunkt"
         }
       }	  
     },
@@ -129,11 +225,12 @@
         "data": {
           "temperature": "Temperatur",
           "humidity": "Luftfugtighed",
-          "pressure": "Lufttryk (havniveau)",
+          "pressure": "Lufttryk",
           "wind_speed": "Vindhastighed",
           "wind_gust": "Vindstød",
           "wind_direction": "Vindretning",
-          "visibility": "Sigtbarhed"
+          "visibility": "Sigtbarhed",
+          "dew_point": "Dugpunkt"
         }
       },	
       "search": {
