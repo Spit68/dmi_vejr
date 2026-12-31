@@ -69,7 +69,15 @@ class DmiWeather(WeatherSources, CoordinatorEntity, WeatherEntity):
 
     @property
     def native_pressure(self):
-        return self.reading("pressure")[0]
+        # The weather card shows the pressure at sea level
+        sea, sea_source = self.reading("pressure_at_sea")
+        value, source = self.reading("pressure")
+
+        # An own sensor still comes first
+        if source == "sensor" and sea_source != "sensor":
+            return value
+
+        return value if sea is None else sea
 
     @property
     def native_wind_speed(self):
@@ -93,7 +101,15 @@ class DmiWeather(WeatherSources, CoordinatorEntity, WeatherEntity):
 
     @property
     def native_dew_point(self):
-        return self.reading("dew_point")[0]        
+        return self.reading("dew_point")[0]      
+
+    @property
+    def native_apparent_temperature(self):
+        return self.reading("apparent_temperature")[0]        
+
+    @property
+    def uv_index(self):
+        return self.reading("uv_index")[0]
 
     @property
     def extra_state_attributes(self):

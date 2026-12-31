@@ -1,7 +1,7 @@
 """Expose the DMI ID for each configured location."""
-from dataclasses import dataclass
 import math
 import logging
+import re
 from datetime import datetime, timedelta
 from functools import partial
 from zoneinfo import ZoneInfo
@@ -11,19 +11,25 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
 from homeassistant.const import (
+    DEGREE,
     EntityCategory,
     MATCH_ALL,
     PERCENTAGE,
     UnitOfLength,
+    UnitOfIrradiance,
     UnitOfPrecipitationDepth,
-    UnitOfPressure,
-    UnitOfSpeed,
-    UnitOfTemperature,
+    UnitOfTime,
+    UnitOfTemperature,    
     ATTR_UNIT_OF_MEASUREMENT,
+    LIGHT_LUX,
+    UV_INDEX,  
+    UnitOfVolumetricFlux,    
 )
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
@@ -36,13 +42,9 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN, NATIONAL_ID
 from .cities import label
 from .meteoalarm import DmiMeteoAlarmEntity
+from .parameters import STATION_SENSORS
 from .source import VALUES, WeatherSources
 from .weather_codes import GROUPS, WEATHER_CODES
-
-@dataclass(frozen=True, kw_only=True)
-class DmiCurrentDescription(SensorEntityDescription):
-    source: str
-    factor: float = 1.0
 
 # key: (own sensor, calculation, minutes)
 PAST_HOUR = {
@@ -54,194 +56,109 @@ PAST_HOUR = {
     "wind_min_past1h": ("wind_speed", "min", 60),
     "wind_dir_past1h": ("wind_direction", "direction", 60),
     "wind_max_per10min_past1h": ("wind_speed", "max10", 60),    
+    "precip_past10min": ("rain_total", "rain", 10),
+    "precip_past1h": ("rain_total", "rain", 60), 
+    "precip_past1min": ("rain_total", "rain", 1),
+    "humidity_1h": ("humidity", "mean", 60),
+    "wind_speed_past1h": ("wind_speed", "mean", 60),
+    "radia_glob_past1h": ("radia_glob", "mean", 60),
+    "wind_gust_past10min": ("wind_gust", "max", 10),
+    "wind_gust_last1h": ("wind_gust", "max", 60),
+    "wind_gust_last3h": ("wind_gust", "max", 180),
+    "wind_gust_last6h": ("wind_gust", "max", 360),
+    "temp_grass_max_past1h": ("temp_grass", "max", 60),
+    "temp_grass_mean_past1h": ("temp_grass", "mean", 60),
+    "temp_grass_min_past1h": ("temp_grass", "min", 60),
+    "temp_soil_max_past1h": ("temp_soil", "max", 60),
+    "temp_soil_mean_past1h": ("temp_soil", "mean", 60),
+    "temp_soil_min_past1h": ("temp_soil", "min", 60),    
 }
 
+# Number of decimals where it is not 1
+PRECISION = {
+    PERCENTAGE: 0,
+    DEGREE: 0,
+    UnitOfLength.METERS: 0,
+    UnitOfTime.MINUTES: 0,
+    UnitOfIrradiance.WATTS_PER_SQUARE_METER: 0,
+}
+
+ICONS = {
+    "cloud_cover": "mdi:cloud-percent",
+    "weather": "mdi:weather-partly-cloudy",
+}
+
+def station_description(key, enabled, unit, device_class):
+    return SensorEntityDescription(
+        key=key,
+        translation_key=key,
+        device_class=device_class,
+        native_unit_of_measurement=unit,
+        suggested_unit_of_measurement=(
+            unit if device_class == SensorDeviceClass.WIND_SPEED else None
+        ),
+        entity_registry_enabled_default=enabled,
+        suggested_display_precision=(
+            None if key == "weather" else PRECISION.get(unit, 1)
+        ),
+        options=list(GROUPS) if key == "weather" else None,
+        icon=ICONS.get(key),
+    )
+
 CURRENT_SENSORS = (
-    DmiCurrentDescription(
-        key="temperature",
-        translation_key="temperature",
-        source="temp",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="humidity",
-        translation_key="humidity",
-        source="humidity",
-        device_class=SensorDeviceClass.HUMIDITY,
-        native_unit_of_measurement=PERCENTAGE,
-        suggested_display_precision=0
-    ),
-    DmiCurrentDescription(
-        key="pressure_at_sea",
-        translation_key="pressure_at_sea",
-        source="pressure_at_sea",
-        device_class=SensorDeviceClass.ATMOSPHERIC_PRESSURE,
-        native_unit_of_measurement=UnitOfPressure.HPA,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="pressure",
-        translation_key="pressure",
-        source="pressure",
-        device_class=SensorDeviceClass.ATMOSPHERIC_PRESSURE,
-        native_unit_of_measurement=UnitOfPressure.HPA,
-        suggested_display_precision=1
-    ),    
-    DmiCurrentDescription(
-        key="wind_speed",
-        translation_key="wind_speed",
-        source="windSpeed",
-        device_class=SensorDeviceClass.WIND_SPEED,
-        native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="wind_gust",
-        translation_key="wind_gust",
-        source="windGust",
-        device_class=SensorDeviceClass.WIND_SPEED,
-        native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="wind_direction",
-        translation_key="wind_direction",
-        source="windDegree",
-        device_class=SensorDeviceClass.WIND_DIRECTION,
-        native_unit_of_measurement="°",
-        suggested_display_precision=0
-    ),
-    DmiCurrentDescription(
+    # The only value that comes from the forecast alone
+    SensorEntityDescription(
         key="precipitation",
         translation_key="precipitation",
-        source="precip1",
         device_class=SensorDeviceClass.PRECIPITATION,
         native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
         suggested_display_precision=2
     ),
-    DmiCurrentDescription(
-        key="visibility",
-        translation_key="visibility",
-        source="visibility",
-        factor=0.001,
-        device_class=SensorDeviceClass.DISTANCE,
-        native_unit_of_measurement=UnitOfLength.KILOMETERS,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="cloud_cover",
-        translation_key="cloud_cover",
-        source="cloudCover",
-        icon="mdi:cloud-percent",
-        native_unit_of_measurement=PERCENTAGE,
-        suggested_display_precision=0
-    ),
-    DmiCurrentDescription(
-        key="cloud_height",
-        translation_key="cloud_height",
-        source="cloudHeight",
-        device_class=SensorDeviceClass.DISTANCE,
-        native_unit_of_measurement=UnitOfLength.METERS,
-        suggested_display_precision=0
-    ),
-    DmiCurrentDescription(
-        key="dew_point",
-        translation_key="dew_point",
-        source="dewPoint",
+    # Own sensor, otherwise calculated
+    SensorEntityDescription(
+        key="apparent_temperature",
+        translation_key="apparent_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="humidity_1h",
-        translation_key="humidity_1h",
-        source="humidity1h",
-        device_class=SensorDeviceClass.HUMIDITY,
-        native_unit_of_measurement=PERCENTAGE,
-        suggested_display_precision=0
-    ),
-    DmiCurrentDescription(
-        key="visibility_mean",
-        translation_key="visibility_mean",
-        source="visibilityMean",
-        device_class=SensorDeviceClass.DISTANCE,
-        native_unit_of_measurement=UnitOfLength.KILOMETERS,
         suggested_display_precision=1
     ),    
-    DmiCurrentDescription(
-        key="temp_max_past1h",
-        translation_key="temp_max_past1h",
-        source="temp_max_past1h",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="temp_mean_past1h",
-        translation_key="temp_mean_past1h",
-        source="temp_mean_past1h",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="temp_min_past1h",
-        translation_key="temp_min_past1h",
-        source="temp_min_past1h",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        suggested_display_precision=1
-    ),  
-    DmiCurrentDescription(
-        key="wind_gust_always_past1h",
-        translation_key="wind_gust_always_past1h",
-        source="wind_gust_always_past1h",
-        device_class=SensorDeviceClass.WIND_SPEED,
-        native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="wind_min",
-        translation_key="wind_min",
-        source="wind_min",
-        device_class=SensorDeviceClass.WIND_SPEED,
-        native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="wind_min_past1h",
-        translation_key="wind_min_past1h",
-        source="wind_min_past1h",
-        device_class=SensorDeviceClass.WIND_SPEED,
-        native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
-        suggested_display_precision=1
-    ),
-    DmiCurrentDescription(
-        key="wind_dir_past1h",
-        translation_key="wind_dir_past1h",
-        source="wind_dir_past1h",
-        device_class=SensorDeviceClass.WIND_DIRECTION,
-        native_unit_of_measurement="°",
+    # Values that only an own sensor can supply
+    SensorEntityDescription(
+        key="illuminance",
+        translation_key="illuminance",
+        device_class=SensorDeviceClass.ILLUMINANCE,
+        native_unit_of_measurement=LIGHT_LUX,
         suggested_display_precision=0
-    ),   
-    DmiCurrentDescription(
-        key="wind_max_per10min_past1h",
-        translation_key="wind_max_per10min_past1h",
-        source="wind_max_per10min_past1h",
-        device_class=SensorDeviceClass.WIND_SPEED,
-        native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
+    ),
+    SensorEntityDescription(
+        key="uv_index",
+        translation_key="uv_index",
+        native_unit_of_measurement=UV_INDEX,
+        suggested_display_precision=1,
+        icon="mdi:sun-wireless"
+    ),
+    SensorEntityDescription(
+        key="rain_rate",
+        translation_key="rain_rate",
+        device_class=SensorDeviceClass.PRECIPITATION_INTENSITY,
+        native_unit_of_measurement=UnitOfVolumetricFlux.MILLIMETERS_PER_HOUR,
         suggested_display_precision=1
     ),    
-    DmiCurrentDescription(
-        key="weather",
-        translation_key="weather",
-        source="weather_code",
-        device_class=SensorDeviceClass.ENUM,
-        options=list(GROUPS),
-        icon="mdi:weather-partly-cloudy"
+    *(
+        SensorEntityDescription(
+            key=key,
+            translation_key=key,
+            device_class=SensorDeviceClass.PRECIPITATION,
+            native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            suggested_display_precision=1
+        )
+        for key in ("rain_today", "rain_week", "rain_month", "rain_year")
     ),    
+    *(
+        station_description(key, enabled, unit, device_class)
+        for _, key, enabled, unit, device_class in STATION_SENSORS
+    ),
 )
 
 METEOALARM_SENSORS = (
@@ -267,6 +184,55 @@ METEOALARM_SENSORS = (
     ),
 )
 
+def manage_current_sensors(hass, entry, coordinator, async_add_entities):
+    """Create the sensors that have a value and remove the others."""
+    registry = er.async_get(hass)
+    station_coordinator = entry.runtime_data["station_coordinator"]
+    code = coordinator.city["id"]
+    added = set()
+
+    @callback
+    def update(*args):
+        new = []
+
+        for description in CURRENT_SENSORS:
+            key = description.key
+            sensor_class = (
+                DmiPastHourSensor if key in PAST_HOUR
+                else DmiWeatherSensor if key == "weather"
+                else DmiCurrentSensor
+            )
+            sensor = sensor_class(coordinator, description, entry)
+            sensor.hass = hass
+
+            entity_id = registry.async_get_entity_id(
+                "sensor", DOMAIN, sensor.unique_id
+            )
+
+            # Keep existing sensors when a fetch has failed
+            if sensor.has_value() or (entity_id and sensor.data_missing()):
+                if key not in added:
+                    added.add(key)
+                    new.append(sensor)
+            else:
+                added.discard(key)
+                if entity_id:
+                    registry.async_remove(entity_id)
+
+        if new:
+            async_add_entities(new)
+
+    entry.async_on_unload(coordinator.async_add_listener(update))
+    entry.async_on_unload(station_coordinator.async_add_listener(update))
+
+    own = entry.options.get("sensors", {}).get(code, {})
+    if own:
+        entry.async_on_unload(
+            async_track_state_change_event(hass, list(own.values()), update)
+        )
+
+    update()
+
 async def async_setup_entry(hass, entry, async_add_entities):
     entities = [
         CityId(city)
@@ -290,14 +256,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
         for kind, coordinator in entry.runtime_data["text_coordinators"].items()
     )
 
-    entities.extend(
-        (DmiPastHourSensor if description.key in PAST_HOUR
-         else DmiWeatherSensor if description.key == "weather"
-         else DmiCurrentSensor)(coordinator, description, entry)
-        for coordinator in entry.runtime_data["coordinators"].values()
-        for description in CURRENT_SENSORS
-    )
-
     coordinator = entry.runtime_data["meteoalarm_coordinator"]
     cities = entry.runtime_data["cities"]
     regions = entry.runtime_data["meteoalarm_regions"]
@@ -318,6 +276,12 @@ async def async_setup_entry(hass, entry, async_add_entities):
     )
 
     async_add_entities(entities)
+    
+
+    for city_coordinator in entry.runtime_data["coordinators"].values():
+        manage_current_sensors(
+            hass, entry, city_coordinator, async_add_entities
+        )    
 
     for code in cities:
         if coordinator.city_enabled(code):
@@ -361,9 +325,8 @@ class CityId(SensorEntity):
 class DmiForecast(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
     _attr_icon = "mdi:weather-partly-cloudy"
-    _attr_native_value = "OK"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
     _unrecorded_attributes = frozenset({MATCH_ALL})
-
 
     def __init__(self, coordinator, hours):
         super().__init__(coordinator)
@@ -381,6 +344,17 @@ class DmiForecast(CoordinatorEntity, SensorEntity):
             manufacturer="DMI",
             model="Byvejr"
         )
+
+    @property
+    def native_value(self):
+        raw = (self.coordinator.data or {}).get("raw", {})
+
+        try:
+            value = datetime.strptime(raw["lastupdate"], "%Y%m%d%H%M%S")
+        except (KeyError, TypeError, ValueError):
+            return None
+
+        return value.replace(tzinfo=ZoneInfo("Europe/Copenhagen"))
 
     @property
     def extra_state_attributes(self):
@@ -426,11 +400,38 @@ class DmiSunSensor(CoordinatorEntity, SensorEntity):
             return None
 
         return value.replace(tzinfo=ZoneInfo("Europe/Copenhagen"))
+
+MONTHS = (
+    "januar", "februar", "marts", "april", "maj", "juni",
+    "juli", "august", "september", "oktober", "november", "december"
+)
+
+def text_time(data):
+    """Return when DMI issued a text forecast."""
+    try:
+        # Landudsigt: "2026-12-30T07:26:17.054Z[UTC]"
+        if stamp := data.get("timestamp"):
+            return datetime.fromisoformat(stamp.split("[")[0])
+
+        # 7 døgn: "Onsdag den 30. december 2026" og "Udsendt kl. 11.45"
+        day, month, year = re.search(
+            r"(\d+)\.\s*(\w+)\s+(\d{4})", data["date"]
+        ).groups()
+        hour, minute = re.search(
+            r"kl\.\s*(\d{1,2})[.:](\d{2})", data["valid"]
+        ).groups()
+
+        return datetime(
+            int(year), MONTHS.index(month.lower()) + 1, int(day),
+            int(hour), int(minute), tzinfo=ZoneInfo("Europe/Copenhagen")
+        )
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
     
 class DmiTextSensor(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
     _attr_icon = "mdi:text-box-outline"
-    _attr_native_value = "OK"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
     _unrecorded_attributes = frozenset({MATCH_ALL})
 
     def __init__(self, coordinator, kind):
@@ -450,6 +451,10 @@ class DmiTextSensor(CoordinatorEntity, SensorEntity):
         )
 
     @property
+    def native_value(self):
+        return text_time(self.coordinator.data or {})
+
+    @property
     def extra_state_attributes(self):
         return self.coordinator.data or {}    
 
@@ -465,12 +470,57 @@ class DmiCurrentSensor(WeatherSources, CoordinatorEntity, SensorEntity):
         self.setup_sources(entry, code)
 
         self._attr_unique_id = f"{code}_{description.key}"
+        
+        # A sensor the user has chosen is enabled from the start
+        if description.key in self._own:
+            self._attr_entity_registry_enabled_default = True        
+
+        if description.device_class == SensorDeviceClass.WIND_DIRECTION:
+            self._attr_state_class = SensorStateClass.MEASUREMENT_ANGLE
+        elif (description.state_class is None
+                and description.key not in ("precipitation", "weather")):
+            self._attr_state_class = SensorStateClass.MEASUREMENT        
 
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, code)},
             name=label(city),
             manufacturer="DMI",
             model="Byvejr"
+        )
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+
+        # Unhide sensors that were hidden by an earlier version
+        entry = self.registry_entry
+        if entry and entry.hidden_by == er.RegistryEntryHider.INTEGRATION:
+            er.async_get(self.hass).async_update_entity(
+                self.entity_id, hidden_by=None
+            )
+
+    def has_value(self):
+        return self.reading(self.entity_description.key)[0] is not None
+
+    def data_missing(self):
+        """True if a fetch failed, so we can't tell if the value exists."""
+        if not self.coordinator.last_update_success:
+            return True
+
+        station = self._station
+
+        if (station.data_source(self._code) == "forecast"
+                or not station.city_enabled(self._code)):
+            return False
+
+        if not station.last_update_success:
+            return True
+
+        return any(
+            station_id is not None and station_id not in (station.data or {})
+            for station_id in (
+                station.selected_station(self._code),
+                station.reserve_station(self._code),
+            )
         )
 
     @property
@@ -485,8 +535,15 @@ class DmiCurrentSensor(WeatherSources, CoordinatorEntity, SensorEntity):
         if value is None or self.entity_description.key == "precipitation":
             return super().name
 
-        suffix = {"sensor": "sensor", "station": "lokal", "forecast": "prognose"}
-        return f"{super().name} ({suffix[source]})"
+        suffix = {
+            "sensor": "sensor", "station": "lokal",
+            "forecast": "prognose", "calculated": "beregnet"
+        }
+        text = suffix[source]
+        if source == "station" and (station := self.station_name(self.entity_description.key)):
+            text = f"{text} {station}"
+
+        return f"{super().name} ({text})"
 
     @property
     def suggested_object_id(self):
@@ -509,6 +566,16 @@ class DmiPastHourSensor(DmiCurrentSensor):
         self._own_key, self._calculation, minutes = PAST_HOUR[description.key]
         self._window = minutes * 60
         self._samples = []
+
+    def has_value(self):
+        if super().has_value():
+            return True
+
+        # The period may still be collecting data from the own sensor
+        return (
+            self._station.data_source(self._code) == "sensor"
+            and WeatherSources._own_value(self, self._own_key) is not None
+        )
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
@@ -582,8 +649,37 @@ class DmiPastHourSensor(DmiCurrentSensor):
 
         return values, durations
 
+    def _rain(self, start):
+        """Return how much the rain counter has risen since start."""
+        # The counter value from before the period is needed
+        if not any(time <= start and value is not None
+                   for time, value in self._samples):
+            return None
+
+        previous = None
+        rain = 0
+
+        for time, value in self._samples:
+            if value is None:
+                continue
+            if previous is not None and time > start:
+                # A lower value means the counter was reset
+                rain += value - previous if value >= previous else value
+            previous = value
+
+        return round(rain, 2)
+
     def _own_value(self, key):
         now = dt_util.utcnow().timestamp()
+
+        if self._calculation == "rain":
+            # The gauge's own value for the last hour comes first
+            if self._window == 3600:
+                value = WeatherSources._own_value(self, "rain_hour")
+                if value is not None:
+                    return value
+
+            return self._rain(now - self._window)
 
         # Highest 10 minute mean within the last hour
         if self._calculation == "max10":
@@ -710,8 +806,9 @@ class DmiMeteoAlarmSensor(DmiMeteoAlarmEntity, SensorEntity):
 class DmiStationSensor(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
     _attr_translation_key = "station_data"
+    _unrecorded_attributes = frozenset({MATCH_ALL})    
     _attr_icon = "mdi:weather-partly-cloudy"
-    _attr_native_value = "OK"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
 
     def __init__(self, coordinator, city):
         super().__init__(coordinator)
@@ -741,6 +838,19 @@ class DmiStationSensor(CoordinatorEntity, SensorEntity):
         )
 
     @property
+    def native_value(self):
+        station_id = self.coordinator.selected_station(self.code)
+        observations = (self.coordinator.data or {}).get(station_id, {})
+
+        return max(
+            (
+                datetime.fromisoformat(item["observed"])
+                for item in observations.values()
+            ),
+            default=None
+        )
+
+    @property
     def extra_state_attributes(self):
         station_id = self.coordinator.selected_station(self.code)
 
@@ -762,7 +872,7 @@ class DmiStationSensor(CoordinatorEntity, SensorEntity):
             station_id, {}
         )
 
-        return {
+        attributes = {
             "station_id": station_id,
             "station_name": station["name"],
             "distance_km": round(station["distance"], 1),
@@ -770,4 +880,24 @@ class DmiStationSensor(CoordinatorEntity, SensorEntity):
             "longitude": station["longitude"],
             "supported_parameters": station["parameters"],
             "observations": observations
-        }        
+        }
+
+        reserve_id = self.coordinator.reserve_station(self.code)
+        reserve = next(
+            (
+                item
+                for item in self.coordinator.available_stations(self.code)
+                if item["id"] == reserve_id
+            ),
+            None
+        )
+
+        if reserve is not None:
+            attributes["reserve_station_id"] = reserve_id            
+            attributes["reserve_station_name"] = reserve["name"]
+            attributes["reserve_distance_km"] = round(reserve["distance"], 1)
+            attributes["reserve_observations"] = (
+                (self.coordinator.data or {}).get(reserve_id, {})
+            )
+
+        return attributes      

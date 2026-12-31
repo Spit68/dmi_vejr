@@ -104,16 +104,29 @@ class CitySteps:
                     return self.async_abort(reason="save_failed")
             return self.finish(code, user_input)
 
-        schema = vol.Schema({
-            vol.Optional(key): selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    domain="sensor",
-                    device_class=classes,
-                    exclude_entities=self.own_entities()
-                )
+        fields = {}
+        for key, (_, _, _, classes) in VALUES.items():
+            if classes == []:
+                continue
+
+            exclude = self.own_entities()
+            if key == "uv_index":
+                # UV sensors have no device class, so hide all that have one
+                exclude = exclude + [
+                    state.entity_id
+                    for state in self.hass.states.async_all("sensor")
+                    if state.attributes.get("device_class")
+                ]
+
+            config = {"domain": "sensor", "exclude_entities": exclude}
+            if classes:
+                config["device_class"] = classes
+
+            fields[vol.Optional(key)] = selector.EntitySelector(
+                selector.EntitySelectorConfig(**config)
             )
-            for key, (_, _, _, classes) in VALUES.items() if classes
-        })
+
+        schema = vol.Schema(fields)
 
         return self.async_show_form(
             step_id="sensor_values",

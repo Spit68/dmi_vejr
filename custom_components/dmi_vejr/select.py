@@ -15,7 +15,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     def add_station_select(code):
         async_add_entities([
-            DmiStationSelect(coordinator, cities[code])
+            DmiStationSelect(coordinator, cities[code]),
+            DmiReserveStationSelect(coordinator, cities[code])
         ])
 
     coordinator.register_entity_adder(
@@ -99,6 +100,52 @@ class DmiStationSelect(CoordinatorEntity, SelectEntity):
             raise HomeAssistantError("Invalid DMI weather station")
 
         await self.coordinator.async_select_station(
+            self.code, station_id
+        )
+
+        self.async_write_ha_state()
+
+class DmiReserveStationSelect(DmiStationSelect):
+    _attr_translation_key = "reserve_station_select"
+    _attr_icon = "mdi:map-marker-plus"
+
+    def __init__(self, coordinator, city):
+        super().__init__(coordinator, city)
+        self._attr_unique_id = f"{self.code}_reserve_station_select"
+
+    def station_options(self):
+        first = self.coordinator.selected_station(self.code)
+
+        return {
+            option: station_id
+            for option, station_id in super().station_options().items()
+            if station_id != first
+        }
+
+    @property
+    def options(self):
+        return ["none", *self.station_options()]
+
+    @property
+    def current_option(self):
+        station_id = self.coordinator.reserve_station(self.code)
+
+        return next(
+            (
+                option
+                for option, code in self.station_options().items()
+                if code == station_id
+            ),
+            "none"
+        )
+
+    async def async_select_option(self, option):
+        station_id = self.station_options().get(option)
+
+        if station_id is None and option != "none":
+            raise HomeAssistantError("Invalid DMI weather station")
+
+        await self.coordinator.async_select_reserve_station(
             self.code, station_id
         )
 

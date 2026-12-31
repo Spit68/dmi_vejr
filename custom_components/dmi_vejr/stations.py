@@ -1,35 +1,30 @@
 """Fetch DMI weather stations and observations."""
 import math
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urljoin
 
 import aiohttp
+from .parameters import STATION_SENSORS
 
 BASE_URL = "https://opendataapi.dmi.dk/v2/metObs/collections"
 
+# Field names used by the forecast and own sensors, where they differ from the key
+FIELDS = {
+    "temperature": "temp",
+    "dew_point": "dewPoint",
+    "humidity_1h": "humidity1h",
+    "wind_speed": "windSpeed",
+    "wind_gust": "windGust",
+    "wind_direction": "windDegree",
+    "visibility_mean": "visibilityMean",
+    "cloud_cover": "cloudCover",
+    "cloud_height": "cloudHeight",
+    "weather": "weather_code",
+}
+
 STATION_PARAMETERS = {
-    "temp": "temp_dry",
-    "humidity": "humidity",
-    "pressure": "pressure",    
-    "pressure_at_sea": "pressure_at_sea",
-    "windSpeed": "wind_speed",
-    "windGust": "wind_max",
-    "windDegree": "wind_dir",
-    "visibility": "visibility",
-    "cloudCover": "cloud_cover",
-    "cloudHeight": "cloud_height",
-    "dewPoint": "temp_dew",
-    "humidity1h": "humidity_past1h",
-    "visibilityMean": "visib_mean_last10min", 
-    "temp_max_past1h": "temp_max_past1h",
-    "temp_mean_past1h": "temp_mean_past1h",
-    "temp_min_past1h": "temp_min_past1h",   
-    "wind_gust_always_past1h": "wind_gust_always_past1h",
-    "wind_min": "wind_min",
-    "wind_min_past1h": "wind_min_past1h",
-    "wind_dir_past1h": "wind_dir_past1h",    
-    "wind_max_per10min_past1h": "wind_max_per10min_past1h",    
-    "weather_code": "weather",    
+    FIELDS.get(key, key): dmi_name
+    for dmi_name, key, *_ in STATION_SENSORS
 }
 
 def distance_km(lat1, lon1, lat2, lon2):
@@ -141,7 +136,8 @@ async def async_fetch_observations(session, station_id):
         "observation",
         {
             "stationId": station_id,
-            "period": "latest-hour",
+            # 90 minutes, so hourly values don't drop out before the next one
+            "datetime": f"{(datetime.now(UTC) - timedelta(minutes=90)).isoformat()}/..",
             "limit": 1000
         }
     )
@@ -155,6 +151,14 @@ async def async_fetch_observations(session, station_id):
 
         if value is None:
             continue
+            
+        # -0.1 means a trace of precipitation
+        if parameter.startswith("precip_past") and value < 0:
+            value = 0
+
+        # 112 means the sky cannot be seen
+        if parameter == "cloud_cover" and value > 100:
+            continue            
 
         previous = observations.get(parameter)
 

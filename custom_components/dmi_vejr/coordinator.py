@@ -416,8 +416,10 @@ class DmiStationCoordinator(DataUpdateCoordinator):
         self.session = async_get_clientsession(hass)
         self.cities = cities
         self.stations = {}
+        self._stations_fetched = None        
         self.enabled_cities = set()
         self.selected_stations = {}
+        self.reserve_stations = {}        
         self.sources = {}
         self._settings_lock = Lock()
         self._entity_adders = {}
@@ -454,7 +456,14 @@ class DmiStationCoordinator(DataUpdateCoordinator):
             for code, station_id in
             data.get("selected_stations", {}).items()
             if code in self.cities
-        }
+        }        
+
+        self.reserve_stations = {
+            code: station_id
+            for code, station_id in
+            data.get("reserve_stations", {}).items()
+            if code in self.cities
+        }        
 
         self.update_interval = (
             self._poll_interval
@@ -469,6 +478,7 @@ class DmiStationCoordinator(DataUpdateCoordinator):
         await self._store.async_save({
             "enabled_cities": sorted(self.enabled_cities),
             "selected_stations": self.selected_stations,
+            "reserve_stations": self.reserve_stations,            
             "sources": self.sources
         })
 
@@ -482,7 +492,8 @@ class DmiStationCoordinator(DataUpdateCoordinator):
 
         unique_ids = {
             f"{code}_station_data",
-            f"{code}_station_select"
+            f"{code}_station_select",
+            f"{code}_reserve_station_select"
         }
 
         for entity in er.async_entries_for_config_entry(
@@ -509,6 +520,29 @@ class DmiStationCoordinator(DataUpdateCoordinator):
         stations = self.available_stations(code)
 
         return stations[0]["id"] if stations else None
+
+    def reserve_station(self, code):
+        station_id = self.reserve_stations.get(code)
+
+        # No reserve if it is the same as the first station
+        if station_id == self.selected_station(code):
+            return None
+
+        return station_id
+
+    async def async_select_reserve_station(self, code, station_id):
+        async with self._settings_lock:
+            if station_id is None:
+                self.reserve_stations.pop(code, None)
+            elif station_id in self.stations:
+                self.reserve_stations[code] = station_id
+            else:
+                raise ValueError("Invalid DMI weather station")
+
+            await self.async_save_settings()
+
+            if self.city_enabled(code):
+                await self.async_refresh()
 
     async def async_set_city_enabled(self, code, enabled):
         async with self._settings_lock:
@@ -582,11 +616,15 @@ class DmiStationCoordinator(DataUpdateCoordinator):
         if not self.enabled_cities:
             return {}
 
-        if not self.stations:
+        now = datetime.now(UTC)
+
+        if (self._stations_fetched is None
+                or now - self._stations_fetched >= timedelta(hours=12)):
             try:
                 self.stations = await async_fetch_stations(
                     self.session
                 )
+                self._stations_fetched = now
 
                 _LOGGER.debug(
                     "DMI: %s weather stations received",
@@ -595,12 +633,23 @@ class DmiStationCoordinator(DataUpdateCoordinator):
 
             except (aiohttp.ClientError, TimeoutError,
                     ValueError, TypeError, KeyError) as err:
-                raise UpdateFailed(
-                    f"Cannot fetch DMI weather stations: {err}"
-                ) from err
+                # Keep the old list if we have one
+                if not self.stations:
+                    raise UpdateFailed(
+                        f"Cannot fetch DMI weather stations: {err}"
+                    ) from err
+
+                _LOGGER.warning(
+                    "Cannot update DMI station list: %s", err
+                )
 
         station_ids = {
             self.selected_station(code)
+            for code in self.enabled_cities
+        }
+
+        station_ids |= {
+            self.reserve_station(code)
             for code in self.enabled_cities
         }
 

@@ -5,6 +5,12 @@
       "station_select": {
         "name": "Local weather station"
       },
+      "reserve_station_select": {
+        "name": "Backup weather station",
+        "state": {
+          "none": "None"
+        }
+      },	  
       "data_source": {
         "name": "Data source",
         "state": {
@@ -103,7 +109,41 @@
       },
       "forecast_6h": {
         "name": "Forecast 6 hour"
-      },		
+      },	
+      "temp_max_past12h": { "name": "Maximum temperature last 12 hours" },
+      "temp_min_past12h": { "name": "Minimum temperature last 12 hours" },
+      "temp_grass": { "name": "Grass temperature" },
+      "temp_grass_max_past1h": { "name": "Maximum grass temperature last hour" },
+      "temp_grass_mean_past1h": { "name": "Mean grass temperature last hour" },
+      "temp_grass_min_past1h": { "name": "Minimum grass temperature last hour" },
+      "temp_soil": { "name": "Soil temperature" },
+      "temp_soil_max_past1h": { "name": "Maximum soil temperature last hour" },
+      "temp_soil_mean_past1h": { "name": "Mean soil temperature last hour" },
+      "temp_soil_min_past1h": { "name": "Minimum soil temperature last hour" },
+      "leav_hum_dur_past10min": { "name": "Leaf wetness duration (10 min)" },
+      "leav_hum_dur_past1h": { "name": "Leaf wetness duration last hour" },
+      "wind_speed_past1h": { "name": "Wind speed last hour" },
+      "wind_gust_past10min": { "name": "Wind gust last 10 minutes" },
+      "wind_gust_last1h": { "name": "Wind gust last hour" },
+      "wind_gust_last3h": { "name": "Wind gust last 3 hours" },
+      "wind_gust_last6h": { "name": "Wind gust last 6 hours" },
+      "precip_past1min": { "name": "Measured precipitation (1 min)" },
+      "precip_past10min": { "name": "Measured precipitation (10 min)" },
+      "precip_past1h": { "name": "Measured precipitation last hour" },
+      "precip_dur_past10min": { "name": "Precipitation duration (10 min)" },
+      "precip_dur_past1h": { "name": "Precipitation duration last hour" },
+      "radia_glob": { "name": "Solar radiation" },
+      "radia_glob_past1h": { "name": "Solar radiation last hour" },
+      "sun_last10min_glob": { "name": "Sunshine (10 min)" },
+      "sun_last1h_glob": { "name": "Sunshine last hour" },	
+      "illuminance": { "name": "Illuminance" },
+      "uv_index": { "name": "UV index" },	 
+      "rain_today": { "name": "Precipitation today" },
+      "rain_week": { "name": "Precipitation this week" },
+      "rain_month": { "name": "Precipitation this month" },
+      "rain_year": { "name": "Precipitation this year" },	
+      "rain_rate": { "name": "Rain rate" },	  
+      "apparent_temperature": { "name": "Feels like" },	  
       "temperature": {
         "name": "Temperature"
       },
@@ -190,12 +230,29 @@
           "temperature": "Temperature",
           "humidity": "Humidity",
           "pressure": "Pressure",
+          "pressure_at_sea": "Pressure (sea level)",
+          "temp_grass": "Grass temperature",
+          "temp_soil": "Soil temperature",		  
           "wind_speed": "Wind speed",
           "wind_gust": "Wind gust",
           "wind_direction": "Wind direction",
           "visibility": "Visibility",
-          "dew_point": "Dew point"
-        }
+          "dew_point": "Dew point",
+          "radia_glob": "Solar radiation (W/m²)",
+          "illuminance": "Illuminance (lux)",
+          "uv_index": "UV index",
+          "rain_today": "Rain today",
+          "rain_week": "Rain this week",
+          "rain_month": "Rain this month",
+          "rain_year": "Rain this year",
+          "rain_total": "Rain gauge, total",
+          "rain_rate": "Rain rate (mm/h)",
+          "rain_hour": "Rain last hour",
+          "apparent_temperature": "Feels like"		  
+        },
+        "data_description": {
+          "rain_total": "Used to calculate precipitation for the last 10 minutes and the last hour."
+        }		
       }	  
     },
     "error": {
@@ -226,12 +283,29 @@
           "temperature": "Temperature",
           "humidity": "Humidity",
           "pressure": "Pressure",
+          "pressure_at_sea": "Pressure (sea level)",
+          "temp_grass": "Grass temperature",
+          "temp_soil": "Soil temperature",		  
           "wind_speed": "Wind speed",
           "wind_gust": "Wind gust",
           "wind_direction": "Wind direction",
           "visibility": "Visibility",
-          "dew_point": "Dew point"
-        }
+          "dew_point": "Dew point",
+          "radia_glob": "Solar radiation (W/m²)",
+          "illuminance": "Illuminance (lux)",
+          "uv_index": "UV index",
+          "rain_today": "Rain today",
+          "rain_week": "Rain this week",
+          "rain_month": "Rain this month",
+          "rain_year": "Rain this year",
+          "rain_total": "Rain gauge, total",
+          "rain_rate": "Rain rate (mm/h)",
+          "rain_hour": "Rain last hour",
+          "apparent_temperature": "Feels like"			  
+        },
+        "data_description": {
+          "rain_total": "Used to calculate precipitation for the last 10 minutes and the last hour."
+        }		
       },
       "search": {
         "title": "Search for a city",

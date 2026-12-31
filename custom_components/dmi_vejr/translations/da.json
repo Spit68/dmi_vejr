@@ -5,6 +5,12 @@
       "station_select": {
         "name": "Lokal målestation"
       },
+      "reserve_station_select": {
+        "name": "Reservestation",
+        "state": {
+          "none": "Ingen"
+        }
+      },	  
       "data_source": {
         "name": "Datakilde",
         "state": {
@@ -103,7 +109,41 @@
       },
       "forecast_6h": {
         "name": "Prognose 6 timer"
-      },		
+      },
+      "temp_max_past12h": { "name": "Temperatur maks. sidste 12 timer" },
+      "temp_min_past12h": { "name": "Temperatur min. sidste 12 timer" },
+      "temp_grass": { "name": "Græstemperatur" },
+      "temp_grass_max_past1h": { "name": "Græstemperatur maks. sidste time" },
+      "temp_grass_mean_past1h": { "name": "Græstemperatur middel sidste time" },
+      "temp_grass_min_past1h": { "name": "Græstemperatur min. sidste time" },
+      "temp_soil": { "name": "Jordtemperatur" },
+      "temp_soil_max_past1h": { "name": "Jordtemperatur maks. sidste time" },
+      "temp_soil_mean_past1h": { "name": "Jordtemperatur middel sidste time" },
+      "temp_soil_min_past1h": { "name": "Jordtemperatur min. sidste time" },
+      "leav_hum_dur_past10min": { "name": "Bladfugt varighed (10 min)" },
+      "leav_hum_dur_past1h": { "name": "Bladfugt varighed sidste time" },
+      "wind_speed_past1h": { "name": "Vindhastighed sidste time" },
+      "wind_gust_past10min": { "name": "Vindstød sidste 10 min" },
+      "wind_gust_last1h": { "name": "Vindstød sidste time" },
+      "wind_gust_last3h": { "name": "Vindstød sidste 3 timer" },
+      "wind_gust_last6h": { "name": "Vindstød sidste 6 timer" },
+      "precip_past1min": { "name": "Nedbør målt (1 min)" },
+      "precip_past10min": { "name": "Nedbør målt (10 min)" },
+      "precip_past1h": { "name": "Nedbør målt sidste time" },
+      "precip_dur_past10min": { "name": "Nedbør varighed (10 min)" },
+      "precip_dur_past1h": { "name": "Nedbør varighed sidste time" },
+      "radia_glob": { "name": "Solindstråling" },
+      "radia_glob_past1h": { "name": "Solindstråling sidste time" },
+      "sun_last10min_glob": { "name": "Solskin (10 min)" },
+      "sun_last1h_glob": { "name": "Solskin sidste time" },	 
+      "illuminance": { "name": "Belysningsstyrke" },
+      "uv_index": { "name": "UV-indeks" },	  
+      "rain_today": { "name": "Nedbør i dag" },
+      "rain_week": { "name": "Nedbør denne uge" },
+      "rain_month": { "name": "Nedbør denne måned" },
+      "rain_year": { "name": "Nedbør i år" },	
+      "rain_rate": { "name": "Regnintensitet" },	
+      "apparent_temperature": { "name": "Føles som" },	  
       "temperature": {
         "name": "Temperatur"
       },
@@ -190,12 +230,29 @@
           "temperature": "Temperatur",
           "humidity": "Luftfugtighed",
           "pressure": "Lufttryk",
+          "pressure_at_sea": "Lufttryk (havniveau)",
+          "temp_grass": "Græstemperatur",
+          "temp_soil": "Jordtemperatur",		  
           "wind_speed": "Vindhastighed",
           "wind_gust": "Vindstød",
           "wind_direction": "Vindretning",
           "visibility": "Sigtbarhed",
-          "dew_point": "Dugpunkt"
-        }
+          "dew_point": "Dugpunkt",
+          "radia_glob": "Solindstråling (W/m²)",
+          "illuminance": "Belysningsstyrke (lux)",
+          "uv_index": "UV-indeks",
+          "rain_today": "Regn i dag",
+          "rain_week": "Regn denne uge",
+          "rain_month": "Regn denne måned",
+          "rain_year": "Regn i år",
+          "rain_total": "Regnmåler, total",
+          "rain_rate": "Regnintensitet (mm/h)",
+          "rain_hour": "Regn sidste time",
+          "apparent_temperature": "Føles som"		  
+        },
+        "data_description": {
+          "rain_total": "Bruges til at beregne nedbør de sidste 10 min og den sidste time."
+        }		
       }	  
     },
     "error": {
@@ -226,12 +283,29 @@
           "temperature": "Temperatur",
           "humidity": "Luftfugtighed",
           "pressure": "Lufttryk",
+          "pressure_at_sea": "Lufttryk (havniveau)",
+          "temp_grass": "Græstemperatur",
+          "temp_soil": "Jordtemperatur",		  
           "wind_speed": "Vindhastighed",
           "wind_gust": "Vindstød",
           "wind_direction": "Vindretning",
           "visibility": "Sigtbarhed",
-          "dew_point": "Dugpunkt"
-        }
+          "dew_point": "Dugpunkt",
+          "radia_glob": "Solindstråling (W/m²)",
+          "illuminance": "Belysningsstyrke (lux)",
+          "uv_index": "UV-indeks",
+          "rain_today": "Regn i dag",
+          "rain_week": "Regn denne uge",
+          "rain_month": "Regn denne måned",
+          "rain_year": "Regn i år",
+          "rain_total": "Regnmåler, total",
+          "rain_rate": "Regnintensitet (mm/h)",
+          "rain_hour": "Regn sidste time",
+          "apparent_temperature": "Føles som"		  
+        },
+        "data_description": {
+          "rain_total": "Bruges til at beregne nedbør de sidste 10 min og den sidste time."
+        }		
       },	
       "search": {
         "title": "Søg efter by",
