@@ -73,21 +73,11 @@ class DmiLightningEntity(CoordinatorEntity):
             "centre": self.coordinator.centre(self.code) or "city_centre"
         }
 
-    def now(self):
-        # TEMPORARY: in test mode "now" is the latest strike in this radius
-        if lightning.TEST_DAY:
-            strikes = self.coordinator.strikes_for(self.code, self.area)
-
-            if strikes:
-                return strikes[-1][0]["time"]
-
-        return datetime.now(UTC)
-
     def latest(self, keep=LAST_KEEP):
         """Return (strike, km) for the latest strike, or None."""
         strikes = self.coordinator.strikes_for(self.code, self.area)
 
-        if strikes and strikes[-1][0]["time"] >= self.now() - keep:
+        if strikes and strikes[-1][0]["time"] >= datetime.now(UTC) - keep:
             return strikes[-1]
 
         return None
@@ -98,7 +88,7 @@ class DmiLightningCount(DmiLightningEntity, SensorEntity):
 
     @property
     def native_value(self):
-        since = self.now() - lightning.KEEP
+        since = datetime.now(UTC) - lightning.KEEP
 
         return sum(
             1 for strike, _ in

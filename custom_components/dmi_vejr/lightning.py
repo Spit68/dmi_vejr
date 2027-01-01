@@ -2,7 +2,6 @@
 import logging
 from asyncio import Lock
 from datetime import UTC, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 import aiohttp
 
@@ -21,7 +20,6 @@ _LOGGER = logging.getLogger(__name__)
 
 # Default radius in km, largest first
 RADII = {"area": 30, "area1": 10, "area2": 5}
-DENMARK = ZoneInfo("Europe/Copenhagen")
 POLL = timedelta(minutes=1)
 KEEP = timedelta(hours=24)
 # Fetched again every time, to catch late data
@@ -246,19 +244,12 @@ class DmiLightningCoordinator(DataUpdateCoordinator):
         now = datetime.now(UTC)
         keep_from = now - KEEP
         start = keep_from
-        end = None
 
         if self._last_fetch:
             start = max(keep_from, self._last_fetch - OVERLAP)
 
-        if TEST_DAY:
-            start = keep_from = datetime.fromisoformat(TEST_DAY).replace(
-                tzinfo=DENMARK
-            )
-            end = start + timedelta(days=1)
-
         try:
-            fetched = await async_fetch_strikes(self.session, start, end)
+            fetched = await async_fetch_strikes(self.session, start)
         except (aiohttp.ClientError, TimeoutError, ValueError,
                 TypeError, KeyError) as err:
             raise UpdateFailed(f"Cannot fetch DMI lightning: {err}") from err
@@ -272,16 +263,3 @@ class DmiLightningCoordinator(DataUpdateCoordinator):
         self._nearby = {}
 
         return self.strikes
-
-    def _log_test(self):
-        # TEMPORARY: remove together with TEST_DAY
-        _LOGGER.warning("LYN TEST %s: %s i alt", TEST_DAY, len(self.strikes))
-
-        for code in self.enabled_cities:
-            _LOGGER.warning(
-                "LYN TEST %s (%s, %s): %s",
-                self.cities[code]["name"],
-                self.centre(code) or "byens centrum",
-                self.lightning_type(code),
-                {key: len(self.strikes_for(code, key)) for key in RADII}
-            )
