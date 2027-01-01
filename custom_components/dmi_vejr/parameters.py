@@ -105,7 +105,7 @@ STATION_SENSORS = [
         UnitOfIrradiance.WATTS_PER_SQUARE_METER, SensorDeviceClass.IRRADIANCE),
     ("radia_glob_past1h", "radia_glob_past1h", False,
         UnitOfIrradiance.WATTS_PER_SQUARE_METER, SensorDeviceClass.IRRADIANCE),
-    ("sun_last10min_glob", "sun_last10min_glob", True,
+    ("sun_last10min_glob", "sun_last10min_glob", False,
         UnitOfTime.MINUTES, SensorDeviceClass.DURATION),
     ("sun_last1h_glob", "sun_last1h_glob", False,
         UnitOfTime.MINUTES, SensorDeviceClass.DURATION),

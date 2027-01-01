@@ -2,6 +2,7 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity
 
 from .meteoalarm import DmiMeteoAlarmEntity
+from .lightning_entities import BINARY_SENSORS, setup_lightning
 
 async def async_setup_entry(hass, entry, async_add_entities):
     data = entry.runtime_data
@@ -17,6 +18,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 regions.get(code)
             )
         ])
+        
+    setup_lightning(entry, "binary_sensor", BINARY_SENSORS, async_add_entities)        
 
     coordinator.register_entity_adder(
         "binary_sensor", add_meteoalarm_binary_sensor

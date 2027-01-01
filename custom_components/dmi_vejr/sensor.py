@@ -39,7 +39,8 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, NATIONAL_ID
+from .const import DOMAIN, NATIONAL_ID, source_name
+from .lightning_entities import SENSORS as LIGHTNING_SENSORS, setup_lightning
 from .cities import label
 from .meteoalarm import DmiMeteoAlarmEntity
 from .parameters import STATION_SENSORS
@@ -297,6 +298,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
             )
         ])
 
+    setup_lightning(entry, "sensor", LIGHTNING_SENSORS, async_add_entities)        
+
     station_coordinator.register_entity_adder(
         "sensor", add_station_sensor
     )
@@ -535,11 +538,7 @@ class DmiCurrentSensor(WeatherSources, CoordinatorEntity, SensorEntity):
         if value is None or self.entity_description.key == "precipitation":
             return super().name
 
-        suffix = {
-            "sensor": "sensor", "station": "lokal",
-            "forecast": "prognose", "calculated": "beregnet"
-        }
-        text = suffix[source]
+        text = source_name(self.hass, source)
         if source == "station" and (station := self.station_name(self.entity_description.key)):
             text = f"{text} {station}"
 

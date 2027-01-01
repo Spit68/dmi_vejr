@@ -1,6 +1,21 @@
 {
   "title": "DMI Vejr",
   "entity": {
+    "binary_sensor": {
+      "lightning_near_area1": {
+        "name": "Lyn i område 1, sidste 30 min",
+        "state": { "on": "Ja", "off": "Nej" }
+      },
+      "lightning_near_area2": {
+        "name": "Lyn i område 2, sidste 30 min",
+        "state": { "on": "Ja", "off": "Nej" }
+      }
+    },	  
+    "number": {
+      "lightning_radius_area": { "name": "Lyn område radius" },
+      "lightning_radius_area1": { "name": "Lyn område 1 radius" },
+      "lightning_radius_area2": { "name": "Lyn område 2 radius" }
+    },	  
     "select": {
       "station_select": {
         "name": "Lokal målestation"
@@ -10,6 +25,16 @@
         "state": {
           "none": "Ingen"
         }
+      },	
+      "lightning_centre": {
+        "name": "Lyn centrum",
+        "state": {
+          "city": "Byens centrum"
+        }
+      },	 
+      "lightning_type": {
+        "name": "Lyn type",
+        "state": { "all": "Alle lyn", "ground": "Kun lyn mod jord" }
       },	  
       "data_source": {
         "name": "Datakilde",
@@ -26,6 +51,9 @@
       },
       "station_enabled": {
         "name": "Lokal målestation aktiveret"
+      },
+      "lightning_enabled": {
+        "name": "Lyn aktiveret"
       }
     },	  
     "sensor": {
@@ -85,7 +113,20 @@
       },
       "sunset": {
         "name": "Solnedgang"
-      },	  
+      },
+      "lightning_count_area": { "name": "Lyn antal, sidste 24 timer" },
+      "lightning_count_area1": { "name": "Lyn antal område 1, sidste 24 timer" },
+      "lightning_count_area2": { "name": "Lyn antal område 2, sidste 24 timer" },
+      "lightning_time_area": { "name": "Lyn sidste lyn tid" },
+      "lightning_time_area1": { "name": "Lyn område 1 lyn tid" },
+      "lightning_time_area2": { "name": "Lyn område 2 lyn tid" },
+      "lightning_distance": { "name": "Lyn sidste lyn afstand" },
+      "lightning_direction": {
+        "name": "Lyn sidste lyn retning",
+        "state": { "n": "N", "ne": "NØ", "e": "Ø", "se": "SØ", "s": "S", "sw": "SV", "w": "V", "nw": "NV" }
+      },
+      "lightning_degrees": { "name": "Lyn sidste lyn retning grader" },
+      "lightning_current": { "name": "Lyn sidste lyn strømstyrke" },	  
       "station_data": {
         "name": "Lokal målestation data"
       },

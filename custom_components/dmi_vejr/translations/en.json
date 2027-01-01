@@ -1,6 +1,21 @@
 {
   "title": "DMI Vejr",
   "entity": {
+    "binary_sensor": {
+      "lightning_near_area1": {
+        "name": "Lightning in area 1, last 30 min",
+        "state": { "on": "Yes", "off": "No" }
+      },
+      "lightning_near_area2": {
+        "name": "Lightning in area 2, last 30 min",
+        "state": { "on": "Yes", "off": "No" }
+      }
+    }, 
+    "number": {
+      "lightning_radius_area": { "name": "Lightning area radius" },
+      "lightning_radius_area1": { "name": "Lightning area 1 radius" },
+      "lightning_radius_area2": { "name": "Lightning area 2 radius" }
+    },	  
     "select": {
       "station_select": {
         "name": "Local weather station"
@@ -10,6 +25,16 @@
         "state": {
           "none": "None"
         }
+      },
+      "lightning_centre": {
+        "name": "Lightning centre",
+        "state": {
+          "city": "City centre"
+        }
+      },	
+      "lightning_type": {
+        "name": "Lightning type",
+        "state": { "all": "All lightning", "ground": "Cloud to ground only" }
       },	  
       "data_source": {
         "name": "Data source",
@@ -26,6 +51,9 @@
       },
       "station_enabled": {
         "name": "Local weather station enabled"
+      },
+      "lightning_enabled": {
+        "name": "Lightning enabled"
       }
     },  
     "sensor": {
@@ -85,7 +113,20 @@
       },
       "sunset": {
         "name": "Sunset"
-      },	  
+      },
+      "lightning_count_area": { "name": "Lightning count, last 24 hours" },
+      "lightning_count_area1": { "name": "Lightning count area 1, last 24 hours" },
+      "lightning_count_area2": { "name": "Lightning count area 2, last 24 hours" },
+      "lightning_time_area": { "name": "Latest lightning time" },
+      "lightning_time_area1": { "name": "Area 1 lightning time" },
+      "lightning_time_area2": { "name": "Area 2 lightning time" },
+      "lightning_distance": { "name": "Latest lightning distance" },
+      "lightning_direction": {
+        "name": "Latest lightning direction",
+        "state": { "n": "N", "ne": "NE", "e": "E", "se": "SE", "s": "S", "sw": "SW", "w": "W", "nw": "NW" }
+      },
+      "lightning_degrees": { "name": "Latest lightning bearing" },
+      "lightning_current": { "name": "Latest lightning current" },	  
       "station_data": {
         "name": "Local weather station data"
       },
