@@ -26,8 +26,6 @@ POLL = timedelta(minutes=1)
 KEEP = timedelta(hours=24)
 # Fetched again every time, to catch late data
 OVERLAP = timedelta(minutes=30)
-# TEMPORARY: set to a date such as "2026-07-15" to test
-TEST_DAY = None
 
 class DmiLightningCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry, cities):
