@@ -4,9 +4,10 @@
   "after_dependencies": ["recorder"],
   "codeowners": ["@Spit68"],
   "config_flow": true,
-  "documentation": "https://www.dmi.dk/dmis-vejrprodukter/vejret",
+  "documentation": "https://github.com/Spit68/dmi_vejr",
   "integration_type": "service",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Spit68/dmi_vejr/issues",  
   "single_config_entry": true,
   "version": "0.1.2"
 }
