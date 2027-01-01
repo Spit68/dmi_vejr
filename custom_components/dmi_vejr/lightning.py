@@ -271,9 +271,6 @@ class DmiLightningCoordinator(DataUpdateCoordinator):
         self._last_fetch = now
         self._nearby = {}
 
-        if TEST_DAY:
-            self._log_test()
-
         return self.strikes
 
     def _log_test(self):
