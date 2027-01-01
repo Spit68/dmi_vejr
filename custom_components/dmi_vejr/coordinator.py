@@ -281,7 +281,7 @@ class DmiMeteoAlarmCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry, regions):
         self.session = async_get_clientsession(hass)
         self.regions = regions
-        self.disabled_cities = set()
+        self.enabled_cities = set()
         self._settings_lock = Lock()
         self._entity_adders = {}
 
@@ -307,8 +307,8 @@ class DmiMeteoAlarmCoordinator(DataUpdateCoordinator):
     async def async_load_settings(self):
         data = await self._store.async_load() or {}
 
-        self.disabled_cities = (
-            set(data.get("disabled_cities", []))
+        self.enabled_cities = (
+            set(data.get("enabled_cities", []))
             & set(self.regions)
         )
 
@@ -317,15 +317,16 @@ class DmiMeteoAlarmCoordinator(DataUpdateCoordinator):
             if self.has_enabled_regions else None
         )
 
-        for code in self.disabled_cities:
-            self.async_remove_city_entities(code)
+        for code in self.regions:
+            if not self.city_enabled(code):
+                self.async_remove_city_entities(code)
 
     @callback
     def register_entity_adder(self, platform, adder):
         self._entity_adders[platform] = adder
 
     def city_enabled(self, code):
-        return code not in self.disabled_cities
+        return code in self.enabled_cities
 
     @property
     def has_enabled_regions(self):
@@ -339,18 +340,18 @@ class DmiMeteoAlarmCoordinator(DataUpdateCoordinator):
             if self.city_enabled(code) == enabled:
                 return
 
-            disabled = self.disabled_cities.copy()
+            cities = self.enabled_cities.copy()
 
             if enabled:
-                disabled.discard(code)
+                cities.add(code)
             else:
-                disabled.add(code)
+                cities.discard(code)
 
             await self._store.async_save({
-                "disabled_cities": sorted(disabled)
+                "enabled_cities": sorted(cities)
             })
 
-            self.disabled_cities = disabled
+            self.enabled_cities = cities
 
             self.update_interval = (
                 self._poll_interval
